@@ -7,7 +7,9 @@ const { Pool } = require("pg");
 const app = express();
 app.use(express.json({ limit: "100kb" }));
 
-app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/", (_req, res) =>
+  res.sendFile(path.join(__dirname, "index.html"))
+);
 
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -49,6 +51,21 @@ const BREAKFAST = [
   "Bánh mì chả (ăn sáng)",
   "Bánh mì xúc xích (ăn sáng)"
 ];
+
+function breakfastOpen() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+
+  const hour = Number(parts.find(p => p.type === "hour").value);
+  const minute = Number(parts.find(p => p.type === "minute").value);
+  const time = hour * 60 + minute;
+
+  return time >= 300 && time <= 370;
+}
 
 async function initDb() {
   await pool.query(`
@@ -116,7 +133,10 @@ function calculateItems(input) {
       unitPrice = 20000;
       lineTotal = 20000 + Math.max(0, qty - 1) * 18500;
     } else if (kind === "breakfast" && BREAKFAST.includes(name)) {
-      unitPrice = 15000;
+      if (!breakfastOpen()) {
+        throw new Error("Menu ăn sáng chỉ nhận đơn từ 05:00 đến 06:10.");
+      }
+      unitPrice = 16000;
       lineTotal = qty * unitPrice;
     } else if (kind === "custom_bread") {
       unitPrice = 14500;
@@ -226,15 +246,18 @@ app.post("/api/orders", async (req, res) => {
     const phone = cleanText(req.body.phone, 20);
 
     if (!schoolRoom) {
-      return res.status(400).json({ error: "Vui lòng nhập số phòng học." });
+      return res.status(400).json({
+        error: "Vui lòng nhập số phòng học."
+      });
     }
 
     if (!/^[0-9+(). -]{8,20}$/.test(phone)) {
-      return res.status(400).json({ error: "Số điện thoại chưa hợp lệ." });
+      return res.status(400).json({
+        error: "Số điện thoại chưa hợp lệ."
+      });
     }
 
     const { items, total } = calculateItems(req.body.items);
-
     const orderCode = crypto.randomBytes(3).toString("hex").toUpperCase();
 
     const inserted = await pool.query(
@@ -301,7 +324,9 @@ app.get("/api/orders/:id/status", async (req, res) => {
   const id = Number(req.params.id);
 
   if (!Number.isSafeInteger(id)) {
-    return res.status(400).json({ error: "Mã đơn không hợp lệ." });
+    return res.status(400).json({
+      error: "Mã đơn không hợp lệ."
+    });
   }
 
   try {
@@ -311,7 +336,9 @@ app.get("/api/orders/:id/status", async (req, res) => {
     );
 
     if (!r.rowCount) {
-      return res.status(404).json({ error: "Không tìm thấy đơn." });
+      return res.status(404).json({
+        error: "Không tìm thấy đơn."
+      });
     }
 
     res.set("Cache-Control", "no-store");
@@ -320,7 +347,9 @@ app.get("/api/orders/:id/status", async (req, res) => {
       status: r.rows[0].status
     });
   } catch (e) {
-    res.status(500).json({ error: "Lỗi kiểm tra trạng thái." });
+    res.status(500).json({
+      error: "Lỗi kiểm tra trạng thái."
+    });
   }
 });
 
