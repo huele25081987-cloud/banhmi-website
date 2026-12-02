@@ -7,8 +7,8 @@
 <style>
 :root {
   font-family: system-ui, sans-serif;
-  color: #29221d;
-  background: #fff7ec;
+  color: #38251b;
+  background: #fff3df;
 }
 * { box-sizing: border-box; }
 body {
@@ -16,9 +16,20 @@ body {
   padding: 14px;
   max-width: 760px;
   margin-inline: auto;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 10% 5%, #ffe0ad 0, transparent 38%),
+    radial-gradient(ellipse at 90% 35%, #ffd8b5 0, transparent 35%),
+    linear-gradient(145deg, #fff8eb, #ffe9d0);
+  background-attachment: fixed;
 }
-header { text-align: center; padding: 20px 10px; }
-h1 { color: #a84316; margin: 0; font-size: 32px; }
+header { text-align: center; padding: 24px 10px; }
+h1 {
+  color: #a84316;
+  margin: 0;
+  font-size: 34px;
+  text-shadow: 0 2px 0 #ffffff;
+}
 .subtitle { color: #806b5c; margin-top: 5px; }
 button, input, select, textarea {
   font: inherit;
@@ -27,27 +38,31 @@ button, input, select, textarea {
 button {
   border: 0;
   padding: 12px 16px;
-  background: #b84e1b;
+  background: linear-gradient(135deg, #c65b20, #963b13);
   color: white;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 3px 8px #8f3b2025;
+  transition: transform .15s, opacity .15s;
 }
+button:active { transform: scale(.97); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 input, select, textarea {
   width: 100%;
   padding: 12px;
-  border: 1px solid #ddc8b5;
-  background: white;
+  border: 1px solid #e4c6a8;
+  background: #fffdfa;
   margin-top: 6px;
 }
 label { display: block; font-weight: 650; margin-top: 13px; }
 .card {
-  background: white;
-  border: 1px solid #f0dfcf;
-  border-radius: 16px;
-  padding: 16px;
-  margin: 12px 0;
-  box-shadow: 0 3px 12px #5d32100c;
+  background: #fffdf9ee;
+  border: 1px solid #f0d9c1;
+  border-radius: 18px;
+  padding: 17px;
+  margin: 13px 0;
+  box-shadow: 0 7px 22px #78421a12;
+  backdrop-filter: blur(5px);
 }
 .row {
   display: flex;
@@ -79,6 +94,7 @@ label { display: block; font-weight: 650; margin-top: 13px; }
   font-size: 13px;
   padding: 5px;
   font-weight: 500;
+  box-shadow: none;
 }
 .total {
   font-size: 22px;
@@ -190,6 +206,7 @@ footer { text-align: center; color: #9b8979; font-size: 12px; padding: 20px; }
     <textarea id="admin-note" rows="3" maxlength="500" placeholder="Ghi chú thêm nếu có..."></textarea>
 
     <button class="big-button" id="order-button" data-action="place-order">ĐẶT HÀNG</button>
+    <div id="order-time-notice"></div>
     <div id="order-message"></div>
   </div>
 
@@ -321,6 +338,7 @@ function enterShop() {
   showPage("shop");
   renderMenus();
   renderCart();
+  updateOrderAvailability();
   loadAffiliate();
 }
 
@@ -330,6 +348,34 @@ function showAffiliate() {
 
 function currentArea() {
   return $("area").value;
+}
+
+function orderingAllowed() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+
+  const hour = Number(parts.find(p => p.type === "hour").value);
+  const minute = Number(parts.find(p => p.type === "minute").value);
+  const time = hour * 60 + minute;
+
+  return time < 370 || time >= 990;
+}
+
+function updateOrderAvailability() {
+  const allowed = orderingAllowed();
+  const button = $("order-button");
+  const notice = $("order-time-notice");
+
+  button.disabled = !allowed || !!pendingOrder;
+
+  notice.className = allowed ? "notice success" : "notice error";
+  notice.textContent = allowed
+    ? "🟢 Hiện đang nhận đơn hàng."
+    : "🔴 Tạm ngưng nhận đơn từ 06:10 đến 16:30. Vui lòng quay lại sau!";
 }
 
 function breakfastOpen() {
@@ -416,7 +462,6 @@ function customUnitPrice(kind, qty) {
 
 function itemUnitPrice(item) {
   if (item.kind === "breakfast") return 16000;
-
   if (item.kind === "regular") return 19000;
 
   if (
@@ -550,6 +595,12 @@ function roomValid(room, area) {
 }
 
 async function placeOrder() {
+  if (!orderingAllowed()) {
+    updateOrderAvailability();
+    alert("Đang trong thời gian tạm ngưng nhận đơn (06:10–16:30).");
+    return;
+  }
+
   if (pendingOrder) {
     alert("Đơn hàng trước vẫn đang được xử lý.");
     return;
@@ -622,13 +673,12 @@ async function placeOrder() {
         <strong>${escapeHTML(data.orderCode || "")}</strong><br>
         Đang chờ cửa hàng xác nhận...
       </div>`;
-
     statusTimer = setInterval(checkOrderStatus, 3000);
   } catch (error) {
     $("order-message").innerHTML =
       `<div class="notice error">${escapeHTML(error.message)}</div>`;
   } finally {
-    $("order-button").disabled = false;
+    updateOrderAvailability();
   }
 }
 
@@ -649,6 +699,7 @@ async function checkOrderStatus() {
       clearInterval(statusTimer);
       pendingOrder = null;
       pendingOrderToken = null;
+      updateOrderAvailability();
 
       $("order-message").innerHTML =
         '<div class="notice success"><strong>cảm ơn quý khách nhìu❤️</strong></div>';
@@ -656,6 +707,7 @@ async function checkOrderStatus() {
       clearInterval(statusTimer);
       pendingOrder = null;
       pendingOrderToken = null;
+      updateOrderAvailability();
 
       $("order-message").innerHTML =
         '<div class="notice error">Đơn đã được lưu nhưng thông báo cửa hàng gặp lỗi. Vui lòng liên hệ cửa hàng.</div>';
@@ -887,6 +939,8 @@ async function init() {
   await trackReferral();
   renderMenus();
   renderCart();
+  updateOrderAvailability();
+  setInterval(updateOrderAvailability, 30000);
 }
 
 init();
