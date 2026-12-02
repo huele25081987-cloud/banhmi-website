@@ -710,4 +710,46 @@ app.post("/api/orders", async (req, res) => {
         }
       });
 
-      awa
+      await telegram("answerCallbackQuery", {
+        callback_query_id: cb.id,
+        text: "Đơn này đã được xử lý hoặc không tồn tại."
+      });
+    }
+  } catch (e) {
+    console.error("Webhook callback error:", e.message);
+  }
+});
+
+// Thiết lập webhook
+app.get("/setup-webhook", async (req, res) => {
+  if (!req.query.key || req.query.key !== WEBHOOK_SETUP_KEY) {
+    return res.status(403).send("Forbidden");
+  }
+
+  try {
+    const base = `https://${req.get("host")}`;
+
+    await telegram("setWebhook", {
+      url: `${base}/telegram/webhook/${WEBHOOK_SECRET}`,
+      secret_token: WEBHOOK_SECRET,
+      allowed_updates: ["callback_query"]
+    });
+
+    res.send("Đã kết nối webhook Telegram thành công. Bạn có thể đóng trang này.");
+  } catch (e) {
+    res.status(500).send("Thiết lập webhook thất bại: " + e.message);
+  }
+});
+
+app.get("/health", (_req, res) => res.json({ ok: true }));
+
+initDb()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Banh Mi Dy website listening on ${PORT}`);
+    });
+  })
+  .catch(e => {
+    console.error("Database initialization failed:", e.message);
+    process.exit(1);
+  });
