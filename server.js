@@ -338,9 +338,7 @@ function calculateOrderTotal(items, area) {
   }
 
   return total;
-}
-
-async function initDb() {
+}async function initDb() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS orders (
       id BIGSERIAL PRIMARY KEY,
@@ -482,7 +480,6 @@ function vietnamTimeParts() {
 }
 
 // Đồ ăn sáng chỉ bị khóa từ 06:10 đến trước 16:30.
-// Ngoài khung giờ này, đồ ăn sáng được đặt bình thường.
 function breakfastOrderingAllowed() {
   const { hour, minute } = vietnamTimeParts();
   const time = hour * 60 + minute;
@@ -804,9 +801,6 @@ app.post("/api/referral/visit", async (req, res) => {
   }
 });app.post("/api/orders", async (req, res) => {
   try {
-    // Bánh mì không bị giới hạn thời gian.
-    // Chỉ kiểm tra giờ nếu đơn có món ăn sáng.
-
     if (!rateLimit(`order:${clientIp(req)}`, 10, 5 * 60 * 1000)) {
       return res.status(429).json({
         error: "Bạn đặt quá nhiều đơn. Vui lòng thử lại sau."
@@ -867,13 +861,13 @@ app.post("/api/referral/visit", async (req, res) => {
     }
 
     // Chỉ khóa đơn có đồ ăn sáng.
-    // Bánh mì vẫn nhận đơn 24/7.
+    // Bánh mì và các món thường vẫn nhận đơn 24/7.
     if (
       items.some(item => item.kind === "breakfast") &&
       !breakfastOrderingAllowed()
     ) {
       return res.status(403).json({
-        error: "Đồ ăn sáng chỉ nhận đặt ngoài khung giờ 06:10 đến 16:30."
+        error: "Đồ ăn sáng chỉ nhận trước 06:10 và từ 16:30 trở đi. Hiện đang trong giờ tạm khóa."
       });
     }
 
