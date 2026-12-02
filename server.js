@@ -4,8 +4,8 @@ const path = require("path");
 const { Pool } = require("pg");
 
 const app = express();
-app.set("trust proxy", 1);
 
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(express.json({ limit: "100kb" }));
 
@@ -30,8 +30,13 @@ if (!/^\d+$/.test(ADMIN_TELEGRAM_ID)) {
   throw new Error("ADMIN_TELEGRAM_ID phải là số");
 }
 
-if (!WEBHOOK_SECRET || !/^[A-Za-z0-9_-]{16,128}$/.test(WEBHOOK_SECRET)) {
-  throw new Error("WEBHOOK_SECRET phải dài 16-128 ký tự");
+if (
+  !WEBHOOK_SECRET ||
+  !/^[A-Za-z0-9_-]{16,128}$/.test(WEBHOOK_SECRET)
+) {
+  throw new Error(
+    "WEBHOOK_SECRET phải dài 16-128 ký tự"
+  );
 }
 
 const pool = new Pool({
@@ -55,15 +60,20 @@ function randomToken(bytes = 32) {
 }
 
 function sha256(value) {
-  return crypto.createHash("sha256").update(String(value)).digest("hex");
+  return crypto
+    .createHash("sha256")
+    .update(String(value))
+    .digest("hex");
 }
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a || ""));
   const right = Buffer.from(String(b || ""));
 
-  return left.length === right.length &&
-    crypto.timingSafeEqual(left, right);
+  return (
+    left.length === right.length &&
+    crypto.timingSafeEqual(left, right)
+  );
 }
 
 function parseCookies(req) {
@@ -116,6 +126,7 @@ function createSession(userId) {
 
 function getSession(req) {
   const token = parseCookies(req)[SESSION_COOKIE];
+
   if (!token) return null;
 
   const tokenHash = sha256(token);
@@ -151,6 +162,7 @@ function rateLimit(key, max = 10, windowMs = 60000) {
       count: 1,
       resetAt: now + windowMs
     });
+
     return true;
   }
 
@@ -166,8 +178,14 @@ function clientIp(req) {
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader(
+    "Referrer-Policy",
+    "strict-origin-when-cross-origin"
+  );
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=()"
+  );
   res.setHeader("Cache-Control", "no-store");
 
   if (
@@ -179,10 +197,14 @@ app.use((req, res, next) => {
     if (origin) {
       try {
         if (new URL(origin).host !== req.headers.host) {
-          return res.status(403).json({ error: "Origin không hợp lệ" });
+          return res.status(403).json({
+            error: "Origin không hợp lệ"
+          });
         }
       } catch {
-        return res.status(403).json({ error: "Origin không hợp lệ" });
+        return res.status(403).json({
+          error: "Origin không hợp lệ"
+        });
       }
     }
   }
@@ -195,7 +217,10 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.json({ ok: true, service: "Banh Mi Dy" });
+  res.json({
+    ok: true,
+    service: "Banh Mi Dy"
+  });
 });
 
 function hashPassword(password) {
@@ -205,22 +230,30 @@ function hashPassword(password) {
     crypto.scrypt(password, salt, 64, (error, derivedKey) => {
       if (error) return reject(error);
 
-      resolve(`${salt}:${derivedKey.toString("hex")}`);
+      resolve(
+        `${salt}:${derivedKey.toString("hex")}`
+      );
     });
   });
 }
 
 function verifyPassword(password, storedHash) {
   return new Promise((resolve, reject) => {
-    const [salt, originalHash] = String(storedHash || "").split(":");
+    const [salt, originalHash] =
+      String(storedHash || "").split(":");
 
-    if (!salt || !originalHash) return resolve(false);
+    if (!salt || !originalHash) {
+      return resolve(false);
+    }
 
     crypto.scrypt(password, salt, 64, (error, derivedKey) => {
       if (error) return reject(error);
 
       resolve(
-        safeEqual(derivedKey.toString("hex"), originalHash)
+        safeEqual(
+          derivedKey.toString("hex"),
+          originalHash
+        )
       );
     });
   });
@@ -234,6 +267,7 @@ function validRoom(room, area) {
   if (area === "A") return /^A[1-6]\.[1-9]$/.test(room);
   if (area === "B") return /^B[1-5]\.1$/.test(room);
   if (area === "C") return /^C[1-3]\.1$/.test(room);
+
   return false;
 }
 
@@ -272,9 +306,22 @@ function calculateOrderTotal(items, area) {
     ) {
       customCount += qty;
 
-      const basePrice = item.kind === "customBread"
-        ? (area === "A" ? 12000 : area === "B" ? 14000 : 14500)
-        : (area === "A" ? 15000 : area === "B" ? 13000 : 13500);
+      const basePrice =
+        item.kind === "customBread"
+          ? (
+              area === "A"
+                ? 12000
+                : area === "B"
+                  ? 14000
+                  : 14500
+            )
+          : (
+              area === "A"
+                ? 15000
+                : area === "B"
+                  ? 13000
+                  : 13500
+            );
 
       total += qty * basePrice;
     } else {
@@ -283,10 +330,14 @@ function calculateOrderTotal(items, area) {
   }
 
   if (customCount > 0 && area !== "C") {
-    total += customCount * (customCount === 1 ? 1000 : 500);
+    total += customCount * (
+      customCount === 1 ? 1000 : 500
+    );
   }
 
-  if (total % 1000 === 500) total -= 500;
+  if (total % 1000 === 500) {
+    total -= 500;
+  }
 
   return total;
 }
@@ -387,7 +438,9 @@ async function telegram(method, body) {
     `https://api.telegram.org/bot${BOT_TOKEN}/${method}`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify(body)
     }
   );
@@ -395,7 +448,9 @@ async function telegram(method, body) {
   const data = await response.json();
 
   if (!data.ok) {
-    throw new Error(data.description || "Telegram API error");
+    throw new Error(
+      data.description || "Telegram API error"
+    );
   }
 
   return data.result;
@@ -409,42 +464,66 @@ function escapeTelegram(value) {
   })[char]);
 }
 
-function breakfastOpen() {
+function vietnamTimeParts() {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Ho_Chi_Minh",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hourCycle: "h23"
   }).formatToParts(new Date());
 
-  const hour = Number(parts.find(p => p.type === "hour").value);
-  const minute = Number(parts.find(p => p.type === "minute").value);
+  const get = type =>
+    Number(parts.find(part => part.type === type).value);
+
+  return {
+    hour: get("hour"),
+    minute: get("minute"),
+    second: get("second")
+  };
+}
+
+function breakfastOpen() {
+  const { hour, minute } = vietnamTimeParts();
   const time = hour * 60 + minute;
 
   return time >= 300 && time <= 370;
 }
 
-// Chỉ nhận đơn trước 06:10 hoặc từ 16:30 trở đi.
+// Nhận đơn trước 06:10 hoặc từ 16:30 trở đi.
 function orderingAllowed() {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23"
-  }).formatToParts(new Date());
-
-  const hour = Number(parts.find(p => p.type === "hour").value);
-  const minute = Number(parts.find(p => p.type === "minute").value);
+  const { hour, minute } = vietnamTimeParts();
   const time = hour * 60 + minute;
 
   return time < 370 || time >= 990;
 }
 
+// Trả giờ từ máy chủ để giao diện hiển thị đồng bộ.
+app.get("/api/ordering-status", (req, res) => {
+  const { hour, minute, second } = vietnamTimeParts();
+
+  res.setHeader("Cache-Control", "no-store");
+
+  res.json({
+    allowed: orderingAllowed(),
+    breakfastAllowed: breakfastOpen(),
+    hour,
+    minute,
+    second,
+    time:
+      `${String(hour).padStart(2, "0")}:` +
+      `${String(minute).padStart(2, "0")}:` +
+      `${String(second).padStart(2, "0")}`
+  });
+});
+
 function requireAffiliate(req, res, next) {
   const session = getSession(req);
 
   if (!session) {
-    return res.status(401).json({ error: "Vui lòng đăng nhập lại" });
+    return res.status(401).json({
+      error: "Vui lòng đăng nhập lại"
+    });
   }
 
   req.affiliateUserId = session.userId;
@@ -457,7 +536,12 @@ function requireAffiliate(req, res, next) {
       });
     }
 
-    const { username, password, confirmPassword, note } = req.body || {};
+    const {
+      username,
+      password,
+      confirmPassword,
+      note
+    } = req.body || {};
 
     if (!validUsername(username)) {
       return res.status(400).json({
@@ -485,7 +569,8 @@ function requireAffiliate(req, res, next) {
     const referralCode = randomToken(8).toUpperCase();
 
     await pool.query(
-      `INSERT INTO affiliates (username, password_hash, referral_code, note)
+      `INSERT INTO affiliates
+       (username, password_hash, referral_code, note)
        VALUES ($1, $2, $3, $4)`,
       [
         username,
@@ -528,6 +613,7 @@ function requireAffiliate(req, res, next) {
     }
 
     console.error("Register error:", error);
+
     res.status(500).json({
       error: "Không thể đăng ký lúc này."
     });
@@ -555,7 +641,8 @@ app.post("/api/affiliate/login", async (req, res) => {
 
     const result = await pool.query(
       `SELECT id, username, password_hash, referral_code, status
-       FROM affiliates WHERE username = $1`,
+       FROM affiliates
+       WHERE username = $1`,
       [username]
     );
 
@@ -588,75 +675,87 @@ app.post("/api/affiliate/login", async (req, res) => {
     });
   } catch (error) {
     console.error("Login error:", error);
+
     res.status(500).json({
       error: "Không thể đăng nhập lúc này."
     });
   }
 });
 
-app.get("/api/affiliate/me", requireAffiliate, async (req, res) => {
-  try {
-    const result = await pool.query(
-      `SELECT id, username, referral_code, balance, total_earned
-       FROM affiliates WHERE id = $1 AND status = 'approved'`,
-      [req.affiliateUserId]
-    );
+app.get(
+  "/api/affiliate/me",
+  requireAffiliate,
+  async (req, res) => {
+    try {
+      const result = await pool.query(
+        `SELECT id, username, referral_code, balance, total_earned
+         FROM affiliates
+         WHERE id = $1 AND status = 'approved'`,
+        [req.affiliateUserId]
+      );
 
-    const account = result.rows[0];
+      const account = result.rows[0];
 
-    if (!account) {
-      return res.status(401).json({
-        error: "Tài khoản không còn hoạt động."
+      if (!account) {
+        return res.status(401).json({
+          error: "Tài khoản không còn hoạt động."
+        });
+      }
+
+      const visits = await pool.query(
+        `SELECT COUNT(*)::int AS count
+         FROM referral_visits
+         WHERE referral_code = $1`,
+        [account.referral_code]
+      );
+
+      const referred = await pool.query(
+        `SELECT COUNT(*)::int AS count
+         FROM orders
+         WHERE referral_code = $1`,
+        [account.referral_code]
+      );
+
+      const confirmed = await pool.query(
+        `SELECT COUNT(*)::int AS count
+         FROM affiliate_commissions
+         WHERE affiliate_id = $1`,
+        [account.id]
+      );
+
+      const history = await pool.query(
+        `SELECT amount, description, created_at
+         FROM affiliate_history
+         WHERE affiliate_id = $1
+         ORDER BY id DESC
+         LIMIT 30`,
+        [account.id]
+      );
+
+      res.json({
+        username: account.username,
+        referral_code: account.referral_code,
+        balance: account.balance,
+        total_earned: account.total_earned,
+        visits: visits.rows[0].count,
+        referred_orders: referred.rows[0].count,
+        confirmed_orders: confirmed.rows[0].count,
+        history: history.rows
+      });
+    } catch (error) {
+      console.error("Affiliate profile error:", error);
+
+      res.status(500).json({
+        error: "Không tải được tài khoản."
       });
     }
-
-    const visits = await pool.query(
-      `SELECT COUNT(*)::int AS count
-       FROM referral_visits WHERE referral_code = $1`,
-      [account.referral_code]
-    );
-
-    const referred = await pool.query(
-      `SELECT COUNT(*)::int AS count
-       FROM orders WHERE referral_code = $1`,
-      [account.referral_code]
-    );
-
-    const confirmed = await pool.query(
-      `SELECT COUNT(*)::int AS count
-       FROM affiliate_commissions WHERE affiliate_id = $1`,
-      [account.id]
-    );
-
-    const history = await pool.query(
-      `SELECT amount, description, created_at
-       FROM affiliate_history
-       WHERE affiliate_id = $1
-       ORDER BY id DESC LIMIT 30`,
-      [account.id]
-    );
-
-    res.json({
-      username: account.username,
-      referral_code: account.referral_code,
-      balance: account.balance,
-      total_earned: account.total_earned,
-      visits: visits.rows[0].count,
-      referred_orders: referred.rows[0].count,
-      confirmed_orders: confirmed.rows[0].count,
-      history: history.rows
-    });
-  } catch (error) {
-    console.error("Affiliate profile error:", error);
-    res.status(500).json({
-      error: "Không tải được tài khoản."
-    });
   }
-});
+);
 
 app.post("/api/affiliate/logout", (req, res) => {
   destroySession(req);
   clearSessionCookie(res);
+
   res.json({ ok: true });
 });
 
@@ -673,7 +772,8 @@ app.post("/api/referral/visit", async (req, res) => {
     }
 
     const account = await pool.query(
-      `SELECT id FROM affiliates
+      `SELECT id
+       FROM affiliates
        WHERE referral_code = $1 AND status = 'approved'`,
       [code]
     );
@@ -687,7 +787,8 @@ app.post("/api/referral/visit", async (req, res) => {
     const visitorHash = sha256(`${clientIp(req)}:${code}`);
 
     await pool.query(
-      `INSERT INTO referral_visits (referral_code, visitor_hash)
+      `INSERT INTO referral_visits
+       (referral_code, visitor_hash)
        VALUES ($1, $2)
        ON CONFLICT DO NOTHING`,
       [code, visitorHash]
@@ -696,6 +797,7 @@ app.post("/api/referral/visit", async (req, res) => {
     res.json({ ok: true });
   } catch (error) {
     console.error("Referral visit error:", error);
+
     res.status(500).json({
       error: "Không ghi nhận được lượt truy cập."
     });
@@ -704,7 +806,7 @@ app.post("/api/referral/visit", async (req, res) => {
 
 app.post("/api/orders", async (req, res) => {
   try {
-    // Kiểm tra giờ ở máy chủ, không phụ thuộc đồng hồ điện thoại khách.
+    // Máy chủ tự kiểm tra giờ, không phụ thuộc điện thoại khách.
     if (!orderingAllowed()) {
       return res.status(403).json({
         error: "Cửa hàng tạm ngưng nhận đơn từ 06:10 đến 16:30. Vui lòng quay lại sau."
@@ -732,7 +834,12 @@ app.post("/api/orders", async (req, res) => {
       });
     }
 
-    if (!validRoom(String(schoolRoom || "").toUpperCase(), area)) {
+    if (
+      !validRoom(
+        String(schoolRoom || "").toUpperCase(),
+        area
+      )
+    ) {
       return res.status(400).json({
         error: "Phòng học không hợp lệ."
       });
@@ -781,7 +888,10 @@ app.post("/api/orders", async (req, res) => {
     }));
 
     const total = calculateOrderTotal(cleanItems, area);
-    const orderCode = "DY" + Date.now().toString().slice(-8);
+
+    const orderCode =
+      "DY" + Date.now().toString().slice(-8);
+
     const statusToken = randomToken();
     const statusTokenHash = sha256(statusToken);
 
@@ -789,7 +899,8 @@ app.post("/api/orders", async (req, res) => {
 
     if (validReferralCode(referralCode)) {
       const affiliate = await pool.query(
-        `SELECT id FROM affiliates
+        `SELECT id
+         FROM affiliates
          WHERE referral_code = $1 AND status = 'approved'`,
         [String(referralCode).toUpperCase()]
       );
@@ -801,8 +912,18 @@ app.post("/api/orders", async (req, res) => {
 
     const inserted = await pool.query(
       `INSERT INTO orders
-       (order_code, items, total, status, school_room, phone,
-        admin_note, area, status_token_hash, referral_code)
+       (
+         order_code,
+         items,
+         total,
+         status,
+         school_room,
+         phone,
+         admin_note,
+         area,
+         status_token_hash,
+         referral_code
+       )
        VALUES ($1, $2, $3, 'pending', $4, $5, $6, $7, $8, $9)
        RETURNING id`,
       [
@@ -852,18 +973,23 @@ app.post("/api/orders", async (req, res) => {
       });
 
       await pool.query(
-        `UPDATE orders SET telegram_message_id = $1 WHERE id = $2`,
+        `UPDATE orders
+         SET telegram_message_id = $1
+         WHERE id = $2`,
         [sent.message_id, orderId]
       );
     } catch (telegramError) {
       notificationSent = false;
+
       console.error(
         "Telegram order notification error:",
         telegramError
       );
 
       await pool.query(
-        `UPDATE orders SET status = 'notification_failed' WHERE id = $1`,
+        `UPDATE orders
+         SET status = 'notification_failed'
+         WHERE id = $1`,
         [orderId]
       );
     }
@@ -881,6 +1007,7 @@ app.post("/api/orders", async (req, res) => {
     });
   } catch (error) {
     console.error("Create order error:", error);
+
     res.status(400).json({
       error: error.message || "Không thể tạo đơn hàng."
     });
@@ -899,7 +1026,8 @@ app.get("/api/orders/:id/status", async (req, res) => {
 
     const result = await pool.query(
       `SELECT status, status_token_hash
-       FROM orders WHERE id = $1`,
+       FROM orders
+       WHERE id = $1`,
       [req.params.id]
     );
 
@@ -907,7 +1035,10 @@ app.get("/api/orders/:id/status", async (req, res) => {
 
     if (
       !order ||
-      !safeEqual(sha256(token), order.status_token_hash || "")
+      !safeEqual(
+        sha256(token),
+        order.status_token_hash || ""
+      )
     ) {
       return res.status(404).json({
         error: "Không tìm thấy đơn hàng."
@@ -919,11 +1050,12 @@ app.get("/api/orders/:id/status", async (req, res) => {
     res.json({
       status: order.status,
       message: order.status === "confirmed"
-        ? "cảm ơn quý khách nhìu❤️"
+        ? "Cảm ơn quý khách nhìu ❤️"
         : "Đơn hàng đang được xử lý."
     });
   } catch (error) {
     console.error("Order status error:", error);
+
     res.status(500).json({
       error: "Không kiểm tra được trạng thái đơn."
     });
@@ -938,7 +1070,9 @@ async function confirmOrder(orderId) {
 
     const result = await client.query(
       `SELECT id, status, referral_code
-       FROM orders WHERE id = $1 FOR UPDATE`,
+       FROM orders
+       WHERE id = $1
+       FOR UPDATE`,
       [orderId]
     );
 
@@ -955,14 +1089,18 @@ async function confirmOrder(orderId) {
     }
 
     await client.query(
-      `UPDATE orders SET status = 'confirmed' WHERE id = $1`,
+      `UPDATE orders
+       SET status = 'confirmed'
+       WHERE id = $1`,
       [orderId]
     );
 
     if (order.referral_code) {
       const affiliateResult = await client.query(
-        `SELECT id FROM affiliates
-         WHERE referral_code = $1 AND status = 'approved'
+        `SELECT id
+         FROM affiliates
+         WHERE referral_code = $1
+           AND status = 'approved'
          FOR UPDATE`,
         [order.referral_code]
       );
@@ -992,7 +1130,10 @@ async function confirmOrder(orderId) {
             `INSERT INTO affiliate_history
              (affiliate_id, amount, description)
              VALUES ($1, 1000, $2)`,
-            [affiliateId, `Hoa hồng đơn hàng #${orderId}`]
+            [
+              affiliateId,
+              `Hoa hồng đơn hàng #${orderId}`
+            ]
           );
         }
       }
@@ -1039,7 +1180,9 @@ app.post("/telegram/webhook", async (req, res) => {
     const action = String(callback.data || "");
 
     if (action.startsWith("confirm_order_")) {
-      const orderId = action.slice("confirm_order_".length);
+      const orderId = action.slice(
+        "confirm_order_".length
+      );
 
       if (!/^\d+$/.test(orderId)) {
         return res.sendStatus(200);
@@ -1059,7 +1202,9 @@ app.post("/telegram/webhook", async (req, res) => {
           await telegram("editMessageReplyMarkup", {
             chat_id: callback.message.chat.id,
             message_id: callback.message.message_id,
-            reply_markup: { inline_keyboard: [] }
+            reply_markup: {
+              inline_keyboard: []
+            }
           });
         } catch (error) {
           console.error(
@@ -1077,6 +1222,7 @@ app.post("/telegram/webhook", async (req, res) => {
       action.startsWith("reject_aff_")
     ) {
       const approve = action.startsWith("approve_aff_");
+
       const code = action.replace(
         approve ? "approve_aff_" : "reject_aff_",
         ""
@@ -1089,8 +1235,10 @@ app.post("/telegram/webhook", async (req, res) => {
       const status = approve ? "approved" : "rejected";
 
       const updated = await pool.query(
-        `UPDATE affiliates SET status = $1
-         WHERE referral_code = $2 AND status = 'pending'
+        `UPDATE affiliates
+         SET status = $1
+         WHERE referral_code = $2
+           AND status = 'pending'
          RETURNING username`,
         [status, code]
       );
@@ -1098,9 +1246,11 @@ app.post("/telegram/webhook", async (req, res) => {
       await telegram("answerCallbackQuery", {
         callback_query_id: callback.id,
         text: updated.rows.length
-          ? (approve
-              ? "Đã duyệt tài khoản."
-              : "Đã từ chối tài khoản.")
+          ? (
+              approve
+                ? "Đã duyệt tài khoản."
+                : "Đã từ chối tài khoản."
+            )
           : "Tài khoản không còn ở trạng thái chờ duyệt."
       });
 
@@ -1109,7 +1259,9 @@ app.post("/telegram/webhook", async (req, res) => {
           await telegram("editMessageReplyMarkup", {
             chat_id: callback.message.chat.id,
             message_id: callback.message.message_id,
-            reply_markup: { inline_keyboard: [] }
+            reply_markup: {
+              inline_keyboard: []
+            }
           });
         } catch (error) {
           console.error(error);
@@ -1153,6 +1305,7 @@ app.get("/setup-webhook", async (req, res) => {
     });
   } catch (error) {
     console.error("Webhook setup error:", error);
+
     res.status(500).json({
       error: "Không cài được webhook."
     });
@@ -1163,7 +1316,9 @@ async function start() {
   await initDb();
 
   app.listen(PORT, () => {
-    console.log(`Bánh Mì Dy đang chạy tại cổng ${PORT}`);
+    console.log(
+      `Bánh Mì Dy đang chạy tại cổng ${PORT}`
+    );
   });
 }
 
