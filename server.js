@@ -380,7 +380,9 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
-}async function telegram(method, body) {
+}
+
+async function telegram(method, body) {
   const response = await fetch(
     `https://api.telegram.org/bot${BOT_TOKEN}/${method}`,
     {
@@ -422,6 +424,22 @@ function breakfastOpen() {
   return time >= 300 && time <= 370;
 }
 
+// Chỉ nhận đơn trước 06:10 hoặc từ 16:30 trở đi.
+function orderingAllowed() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(new Date());
+
+  const hour = Number(parts.find(p => p.type === "hour").value);
+  const minute = Number(parts.find(p => p.type === "minute").value);
+  const time = hour * 60 + minute;
+
+  return time < 370 || time >= 990;
+}
+
 function requireAffiliate(req, res, next) {
   const session = getSession(req);
 
@@ -431,9 +449,7 @@ function requireAffiliate(req, res, next) {
 
   req.affiliateUserId = session.userId;
   next();
-}
-
-app.post("/api/affiliate/register", async (req, res) => {
+}app.post("/api/affiliate/register", async (req, res) => {
   try {
     if (!rateLimit(`register:${clientIp(req)}`, 5, 10 * 60 * 1000)) {
       return res.status(429).json({
@@ -688,6 +704,13 @@ app.post("/api/referral/visit", async (req, res) => {
 
 app.post("/api/orders", async (req, res) => {
   try {
+    // Kiểm tra giờ ở máy chủ, không phụ thuộc đồng hồ điện thoại khách.
+    if (!orderingAllowed()) {
+      return res.status(403).json({
+        error: "Cửa hàng tạm ngưng nhận đơn từ 06:10 đến 16:30. Vui lòng quay lại sau."
+      });
+    }
+
     if (!rateLimit(`order:${clientIp(req)}`, 10, 5 * 60 * 1000)) {
       return res.status(429).json({
         error: "Bạn đặt quá nhiều đơn. Vui lòng thử lại sau."
