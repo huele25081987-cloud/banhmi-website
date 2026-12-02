@@ -4,6 +4,7 @@ const path = require("path");
 const { Pool } = require("pg");
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "100kb" }));
@@ -244,7 +245,6 @@ function validReferralCode(code) {
 
 function calculateOrderTotal(items, area) {
   let total = 0;
-  let regularCount = 0;
   let customCount = 0;
 
   for (const item of items) {
@@ -254,23 +254,22 @@ function calculateOrderTotal(items, area) {
       throw new Error("Số lượng món không hợp lệ");
     }
 
-    if (typeof item.name !== "string" || !item.name.trim() || item.name.length > 60) {
+    if (
+      typeof item.name !== "string" ||
+      !item.name.trim() ||
+      item.name.length > 60
+    ) {
       throw new Error("Tên món không hợp lệ");
     }
 
     if (item.kind === "regular") {
-      for (let i = 0; i < qty; i++) {
-        regularCount++;
-
-        if (area === "B") {
-          total += 18000;
-        } else {
-          total += regularCount === 1 ? 20000 : 18500;
-        }
-      }
+      total += qty * 19000;
     } else if (item.kind === "breakfast") {
       total += qty * 16000;
-    } else if (item.kind === "customBread" || item.kind === "customDrink") {
+    } else if (
+      item.kind === "customBread" ||
+      item.kind === "customDrink"
+    ) {
       customCount += qty;
 
       const basePrice = item.kind === "customBread"
@@ -315,6 +314,11 @@ async function initDb() {
   await pool.query(`
     ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS phone TEXT
+  `);
+
+  await pool.query(`
+    ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS referral_code TEXT
   `);
 
   await pool.query(`
@@ -432,7 +436,9 @@ function requireAffiliate(req, res, next) {
 app.post("/api/affiliate/register", async (req, res) => {
   try {
     if (!rateLimit(`register:${clientIp(req)}`, 5, 10 * 60 * 1000)) {
-      return res.status(429).json({ error: "Bạn đăng ký quá nhiều lần. Hãy thử lại sau." });
+      return res.status(429).json({
+        error: "Bạn đăng ký quá nhiều lần. Hãy thử lại sau."
+      });
     }
 
     const { username, password, confirmPassword, note } = req.body || {};
@@ -443,12 +449,20 @@ app.post("/api/affiliate/register", async (req, res) => {
       });
     }
 
-    if (typeof password !== "string" || password.length < 8 || password.length > 128) {
-      return res.status(400).json({ error: "Mật khẩu phải có ít nhất 8 ký tự." });
+    if (
+      typeof password !== "string" ||
+      password.length < 8 ||
+      password.length > 128
+    ) {
+      return res.status(400).json({
+        error: "Mật khẩu phải có ít nhất 8 ký tự."
+      });
     }
 
     if (password !== confirmPassword) {
-      return res.status(400).json({ error: "Mật khẩu nhập lại không khớp." });
+      return res.status(400).json({
+        error: "Mật khẩu nhập lại không khớp."
+      });
     }
 
     const passwordHash = await hashPassword(password);
@@ -492,24 +506,35 @@ app.post("/api/affiliate/register", async (req, res) => {
     });
   } catch (error) {
     if (error.code === "23505") {
-      return res.status(409).json({ error: "Tên đăng nhập đã tồn tại." });
+      return res.status(409).json({
+        error: "Tên đăng nhập đã tồn tại."
+      });
     }
 
     console.error("Register error:", error);
-    res.status(500).json({ error: "Không thể đăng ký lúc này." });
+    res.status(500).json({
+      error: "Không thể đăng ký lúc này."
+    });
   }
 });
 
 app.post("/api/affiliate/login", async (req, res) => {
   try {
     if (!rateLimit(`login:${clientIp(req)}`, 8, 5 * 60 * 1000)) {
-      return res.status(429).json({ error: "Bạn đăng nhập quá nhiều lần. Thử lại sau." });
+      return res.status(429).json({
+        error: "Bạn đăng nhập quá nhiều lần. Thử lại sau."
+      });
     }
 
     const { username, password } = req.body || {};
 
-    if (typeof username !== "string" || typeof password !== "string") {
-      return res.status(400).json({ error: "Thông tin đăng nhập không hợp lệ." });
+    if (
+      typeof username !== "string" ||
+      typeof password !== "string"
+    ) {
+      return res.status(400).json({
+        error: "Thông tin đăng nhập không hợp lệ."
+      });
     }
 
     const result = await pool.query(
@@ -520,12 +545,19 @@ app.post("/api/affiliate/login", async (req, res) => {
 
     const account = result.rows[0];
 
-    if (!account || !(await verifyPassword(password, account.password_hash))) {
-      return res.status(401).json({ error: "Tên đăng nhập hoặc mật khẩu không đúng." });
+    if (
+      !account ||
+      !(await verifyPassword(password, account.password_hash))
+    ) {
+      return res.status(401).json({
+        error: "Tên đăng nhập hoặc mật khẩu không đúng."
+      });
     }
 
     if (account.status !== "approved") {
-      return res.status(403).json({ error: "Tài khoản chưa được admin duyệt." });
+      return res.status(403).json({
+        error: "Tài khoản chưa được admin duyệt."
+      });
     }
 
     const token = createSession(account.id);
@@ -540,7 +572,9 @@ app.post("/api/affiliate/login", async (req, res) => {
     });
   } catch (error) {
     console.error("Login error:", error);
-    res.status(500).json({ error: "Không thể đăng nhập lúc này." });
+    res.status(500).json({
+      error: "Không thể đăng nhập lúc này."
+    });
   }
 });
 
@@ -555,7 +589,9 @@ app.get("/api/affiliate/me", requireAffiliate, async (req, res) => {
     const account = result.rows[0];
 
     if (!account) {
-      return res.status(401).json({ error: "Tài khoản không còn hoạt động." });
+      return res.status(401).json({
+        error: "Tài khoản không còn hoạt động."
+      });
     }
 
     const visits = await pool.query(
@@ -596,7 +632,9 @@ app.get("/api/affiliate/me", requireAffiliate, async (req, res) => {
     });
   } catch (error) {
     console.error("Affiliate profile error:", error);
-    res.status(500).json({ error: "Không tải được tài khoản." });
+    res.status(500).json({
+      error: "Không tải được tài khoản."
+    });
   }
 });
 
@@ -608,10 +646,14 @@ app.post("/api/affiliate/logout", (req, res) => {
 
 app.post("/api/referral/visit", async (req, res) => {
   try {
-    const code = String(req.body?.referralCode || "").toUpperCase();
+    const code = String(
+      req.body?.referralCode || ""
+    ).toUpperCase();
 
     if (!validReferralCode(code)) {
-      return res.status(400).json({ error: "Mã giới thiệu không hợp lệ." });
+      return res.status(400).json({
+        error: "Mã giới thiệu không hợp lệ."
+      });
     }
 
     const account = await pool.query(
@@ -621,7 +663,9 @@ app.post("/api/referral/visit", async (req, res) => {
     );
 
     if (!account.rows.length) {
-      return res.status(404).json({ error: "Không tìm thấy mã giới thiệu." });
+      return res.status(404).json({
+        error: "Không tìm thấy mã giới thiệu."
+      });
     }
 
     const visitorHash = sha256(`${clientIp(req)}:${code}`);
@@ -636,14 +680,18 @@ app.post("/api/referral/visit", async (req, res) => {
     res.json({ ok: true });
   } catch (error) {
     console.error("Referral visit error:", error);
-    res.status(500).json({ error: "Không ghi nhận được lượt truy cập." });
+    res.status(500).json({
+      error: "Không ghi nhận được lượt truy cập."
+    });
   }
 });
 
 app.post("/api/orders", async (req, res) => {
   try {
     if (!rateLimit(`order:${clientIp(req)}`, 10, 5 * 60 * 1000)) {
-      return res.status(429).json({ error: "Bạn đặt quá nhiều đơn. Vui lòng thử lại sau." });
+      return res.status(429).json({
+        error: "Bạn đặt quá nhiều đơn. Vui lòng thử lại sau."
+      });
     }
 
     const {
@@ -656,32 +704,51 @@ app.post("/api/orders", async (req, res) => {
     } = req.body || {};
 
     if (!["A", "B", "C"].includes(area)) {
-      return res.status(400).json({ error: "Khu vực không hợp lệ." });
+      return res.status(400).json({
+        error: "Khu vực không hợp lệ."
+      });
     }
 
     if (!validRoom(String(schoolRoom || "").toUpperCase(), area)) {
-      return res.status(400).json({ error: "Phòng học không hợp lệ." });
+      return res.status(400).json({
+        error: "Phòng học không hợp lệ."
+      });
     }
 
     if (!/^(0|\+84)[0-9]{9,10}$/.test(String(phone || ""))) {
-      return res.status(400).json({ error: "Số điện thoại không hợp lệ." });
+      return res.status(400).json({
+        error: "Số điện thoại không hợp lệ."
+      });
     }
 
-    if (!Array.isArray(items) || items.length === 0 || items.length > 30) {
-      return res.status(400).json({ error: "Giỏ hàng không hợp lệ." });
+    if (
+      !Array.isArray(items) ||
+      items.length === 0 ||
+      items.length > 30
+    ) {
+      return res.status(400).json({
+        error: "Giỏ hàng không hợp lệ."
+      });
     }
 
-    const totalQty = items.reduce((sum, item) => sum + Number(item.qty || 0), 0);
+    const totalQty = items.reduce(
+      (sum, item) => sum + Number(item.qty || 0),
+      0
+    );
 
     if (totalQty > 20) {
-      return res.status(400).json({ error: "Mỗi đơn chỉ được tối đa 20 món." });
+      return res.status(400).json({
+        error: "Mỗi đơn chỉ được tối đa 20 món."
+      });
     }
 
     if (
       items.some(item => item.kind === "breakfast") &&
       !breakfastOpen()
     ) {
-      return res.status(400).json({ error: "Đã hết giờ đặt món ăn sáng." });
+      return res.status(400).json({
+        error: "Đã hết giờ đặt món ăn sáng."
+      });
     }
 
     const cleanItems = items.map(item => ({
@@ -767,7 +834,10 @@ app.post("/api/orders", async (req, res) => {
       );
     } catch (telegramError) {
       notificationSent = false;
-      console.error("Telegram order notification error:", telegramError);
+      console.error(
+        "Telegram order notification error:",
+        telegramError
+      );
 
       await pool.query(
         `UPDATE orders SET status = 'notification_failed' WHERE id = $1`,
@@ -788,7 +858,9 @@ app.post("/api/orders", async (req, res) => {
     });
   } catch (error) {
     console.error("Create order error:", error);
-    res.status(400).json({ error: error.message || "Không thể tạo đơn hàng." });
+    res.status(400).json({
+      error: error.message || "Không thể tạo đơn hàng."
+    });
   }
 });
 
@@ -797,7 +869,9 @@ app.get("/api/orders/:id/status", async (req, res) => {
     const token = req.headers["x-order-token"];
 
     if (!token || typeof token !== "string") {
-      return res.status(401).json({ error: "Thiếu mã kiểm tra đơn hàng." });
+      return res.status(401).json({
+        error: "Thiếu mã kiểm tra đơn hàng."
+      });
     }
 
     const result = await pool.query(
@@ -808,11 +882,17 @@ app.get("/api/orders/:id/status", async (req, res) => {
 
     const order = result.rows[0];
 
-    if (!order || !safeEqual(sha256(token), order.status_token_hash || "")) {
-      return res.status(404).json({ error: "Không tìm thấy đơn hàng." });
+    if (
+      !order ||
+      !safeEqual(sha256(token), order.status_token_hash || "")
+    ) {
+      return res.status(404).json({
+        error: "Không tìm thấy đơn hàng."
+      });
     }
 
     res.setHeader("Cache-Control", "no-store");
+
     res.json({
       status: order.status,
       message: order.status === "confirmed"
@@ -821,7 +901,9 @@ app.get("/api/orders/:id/status", async (req, res) => {
     });
   } catch (error) {
     console.error("Order status error:", error);
-    res.status(500).json({ error: "Không kiểm tra được trạng thái đơn." });
+    res.status(500).json({
+      error: "Không kiểm tra được trạng thái đơn."
+    });
   }
 });
 
@@ -905,7 +987,9 @@ async function confirmOrder(orderId) {
 
 app.post("/telegram/webhook", async (req, res) => {
   try {
-    const secret = req.headers["x-telegram-bot-api-secret-token"];
+    const secret = req.headers[
+      "x-telegram-bot-api-secret-token"
+    ];
 
     if (!safeEqual(secret, WEBHOOK_SECRET)) {
       return res.sendStatus(403);
@@ -942,7 +1026,9 @@ app.post("/telegram/webhook", async (req, res) => {
 
       await telegram("answerCallbackQuery", {
         callback_query_id: callback.id,
-        text: confirmed ? "Đã xác nhận đơn hàng." : "Không tìm thấy đơn."
+        text: confirmed
+          ? "Đã xác nhận đơn hàng."
+          : "Không tìm thấy đơn."
       });
 
       if (confirmed) {
@@ -953,16 +1039,25 @@ app.post("/telegram/webhook", async (req, res) => {
             reply_markup: { inline_keyboard: [] }
           });
         } catch (error) {
-          console.error("Không cập nhật được nút Telegram:", error);
+          console.error(
+            "Không cập nhật được nút Telegram:",
+            error
+          );
         }
       }
 
       return res.sendStatus(200);
     }
 
-    if (action.startsWith("approve_aff_") || action.startsWith("reject_aff_")) {
+    if (
+      action.startsWith("approve_aff_") ||
+      action.startsWith("reject_aff_")
+    ) {
       const approve = action.startsWith("approve_aff_");
-      const code = action.replace(approve ? "approve_aff_" : "reject_aff_", "");
+      const code = action.replace(
+        approve ? "approve_aff_" : "reject_aff_",
+        ""
+      );
 
       if (!validReferralCode(code)) {
         return res.sendStatus(200);
@@ -980,7 +1075,9 @@ app.post("/telegram/webhook", async (req, res) => {
       await telegram("answerCallbackQuery", {
         callback_query_id: callback.id,
         text: updated.rows.length
-          ? (approve ? "Đã duyệt tài khoản." : "Đã từ chối tài khoản.")
+          ? (approve
+              ? "Đã duyệt tài khoản."
+              : "Đã từ chối tài khoản.")
           : "Tài khoản không còn ở trạng thái chờ duyệt."
       });
 
@@ -1012,7 +1109,10 @@ app.post("/telegram/webhook", async (req, res) => {
 
 app.get("/setup-webhook", async (req, res) => {
   try {
-    if (!WEBHOOK_SETUP_KEY || !safeEqual(req.query.key, WEBHOOK_SETUP_KEY)) {
+    if (
+      !WEBHOOK_SETUP_KEY ||
+      !safeEqual(req.query.key, WEBHOOK_SETUP_KEY)
+    ) {
       return res.status(403).send("Không có quyền.");
     }
 
@@ -1030,7 +1130,9 @@ app.get("/setup-webhook", async (req, res) => {
     });
   } catch (error) {
     console.error("Webhook setup error:", error);
-    res.status(500).json({ error: "Không cài được webhook." });
+    res.status(500).json({
+      error: "Không cài được webhook."
+    });
   }
 });
 
