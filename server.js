@@ -1,16 +1,14 @@
-
 const express = require("express");
 const crypto = require("crypto");
 const path = require("path");
-const nodemailer = require("nodemailer");
 const { Pool } = require("pg");
 
 const app = express();
 app.use(express.json({ limit: "100kb" }));
 
-app.get("/", (_req, res) =>
-  res.sendFile(path.join(__dirname, "index.html"))
-);
+app.get("/", (_req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
 
 const PORT = process.env.PORT || 3000;
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -20,12 +18,7 @@ const DATABASE_URL = process.env.DATABASE_URL;
 const WEBHOOK_SETUP_KEY = process.env.WEBHOOK_SETUP_KEY;
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET;
 
-const EMAIL_USER = process.env.EMAIL_USER;
-const EMAIL_PASS = process.env.EMAIL_PASS;
-const EMAIL_FROM = process.env.EMAIL_FROM || EMAIL_USER;
-
 const COMMISSION = 1000;
-const OTP_MINUTES = 10;
 const SESSION_DAYS = 30;
 
 if (!BOT_TOKEN || !DATABASE_URL || !WEBHOOK_SETUP_KEY || !WEBHOOK_SECRET) {
@@ -44,16 +37,6 @@ const pool = new Pool({
     ? false
     : { rejectUnauthorized: false }
 });
-
-const mailer = EMAIL_USER && EMAIL_PASS
-  ? nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: EMAIL_USER,
-        pass: EMAIL_PASS
-      }
-    })
-  : null;
 
 const REGULAR = [
   "Bánh mì thịt",
@@ -101,19 +84,14 @@ function makeReferralCode() {
   return crypto.randomBytes(5).toString("hex").toUpperCase();
 }
 
-function makeOtp(email, otp) {
-  return hash(`${email}:${otp}:${WEBHOOK_SECRET}`);
-}
-
-function validEmail(value) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) &&
-    value.length <= 254;
-}
-
 function validPassword(value) {
   return typeof value === "string" &&
     value.length >= 8 &&
     value.length <= 100;
+}
+
+function validUsername(value) {
+  return /^[A-Za-z0-9_]{4,20}$/.test(value);
 }
 
 function makePasswordHash(password) {
@@ -154,10 +132,12 @@ async function getAffiliate(req) {
   if (!match) return null;
 
   const result = await pool.query(
-    `SELECT a.id, a.email, a.referral_code
+    `SELECT a.id, a.username, a.referral_code
      FROM affiliate_sessions s
      JOIN affiliate_accounts a ON a.id = s.account_id
-     WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
+     WHERE s.token_hash = $1
+       AND s.expires_at > NOW()
+       AND a.approved = TRUE`,
     [hash(match[1])]
   );
 
@@ -165,7 +145,7 @@ async function getAffiliate(req) {
 }
 
 async function telegram(method, body) {
-  const r = await fetch(
+  const response = await fetch(
     `https://api.telegram.org/bot${BOT_TOKEN}/${method}`,
     {
       method: "POST",
@@ -174,7 +154,7 @@ async function telegram(method, body) {
     }
   );
 
-  const data = await r.json();
+  const data = await response.json();
 
   if (!data.ok) {
     throw new Error(data.description || "Telegram API error");
@@ -202,35 +182,49 @@ async function initDb() {
     ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '',
     ADD COLUMN IF NOT EXISTS admin_note TEXT NOT NULL DEFAULT '',
     ADD COLUMN IF NOT EXISTS referral_code TEXT,
-    ADD COLUMN IF NOT EXISTS referral_account_id BIGINT
+    ADD COLUMN IF NOT EXISTS referral_account_id BIGINT,
+    ADD COLUMN IF NOT EXISTS location_area TEXT NOT NULL DEFAULT 'Khu A'
   `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS affiliate_accounts (
       id BIGSERIAL PRIMARY KEY,
-      email TEXT NOT NULL UNIQUE,
+      username TEXT UNIQUE,
+      email TEXT UNIQUE,
       password_hash TEXT NOT NULL,
       referral_code TEXT NOT NULL UNIQUE,
       balance INTEGER NOT NULL DEFAULT 0,
       total_earned INTEGER NOT NULL DEFAULT 0,
+      approved BOOLEAN NOT NULL DEFAULT FALSE,
+      admin_note TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
 
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS affiliate_otps (
-      email TEXT PRIMARY KEY,
-      otp_hash TEXT NOT NULL,
-      expires_at TIMESTAMPTZ NOT NULL,
-      attempts INTEGER NOT NULL DEFAULT 0,
-      last_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
+    ALTER TABLE affiliate_accounts
+    ADD COLUMN IF NOT EXISTS username TEXT,
+    ADD COLUMN IF NOT EXISTS approved BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS admin_note TEXT NOT NULL DEFAULT ''
+  `);
+
+  // Cho phép tài khoản cũ có email NULL khi chuyển sang đăng nhập bằng username.
+  await pool.query(`
+    ALTER TABLE affiliate_accounts
+    ALTER COLUMN email DROP NOT NULL
+  `).catch(() => {});
+
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS affiliate_username_unique
+    ON affiliate_accounts(username)
+    WHERE username IS NOT NULL
   `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS affiliate_sessions (
       token_hash TEXT PRIMARY KEY,
-      account_id BIGINT NOT NULL REFERENCES affiliate_accounts(id) ON DELETE CASCADE,
+      account_id BIGINT NOT NULL
+        REFERENCES affiliate_accounts(id) ON DELETE CASCADE,
       expires_at TIMESTAMPTZ NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
@@ -250,7 +244,8 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS referral_commissions (
       id BIGSERIAL PRIMARY KEY,
       order_id BIGINT NOT NULL UNIQUE REFERENCES orders(id),
-      affiliate_account_id BIGINT NOT NULL REFERENCES affiliate_accounts(id),
+      affiliate_account_id BIGINT NOT NULL
+        REFERENCES affiliate_accounts(id),
       amount INTEGER NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
@@ -262,9 +257,42 @@ async function initDb() {
   `);
 }
 
-function calculateItems(input) {
+// TÍNH GIÁ ĐƠN HÀNG
+function calculateItems(input, area) {
   if (!Array.isArray(input) || input.length < 1 || input.length > 30) {
     throw new Error("Giỏ hàng không hợp lệ.");
+  }
+
+  if (!["Khu A", "Khu B", "Khu C"].includes(area)) {
+    throw new Error("Khu vực nhận hàng không hợp lệ.");
+  }
+
+  let customCount = 0;
+  let breadCount = 0;
+
+  for (const item of input) {
+    const qty = Number(item.qty);
+    const kind = String(item.kind || "");
+
+    if (!Number.isInteger(qty) || qty < 1 || qty > 20) {
+      throw new Error("Số lượng món không hợp lệ.");
+    }
+
+    if (kind === "custom_bread" || kind === "custom_drink") {
+      customCount += qty;
+    }
+
+    if (
+      kind === "regular" ||
+      kind === "custom_bread" ||
+      (kind === "breakfast" && String(item.name || "").includes("Bánh mì"))
+    ) {
+      breadCount += qty;
+    }
+  }
+
+  if (breadCount > 20) {
+    throw new Error("Mỗi đơn chỉ được đặt tối đa 20 ổ bánh mì.");
   }
 
   const result = [];
@@ -283,8 +311,13 @@ function calculateItems(input) {
     let lineTotal;
 
     if (kind === "regular" && REGULAR.includes(name)) {
-      unitPrice = 20000;
-      lineTotal = 20000 + Math.max(0, qty - 1) * 18500;
+      if (area === "Khu B") {
+        unitPrice = 18000;
+        lineTotal = qty * unitPrice;
+      } else {
+        unitPrice = 20000;
+        lineTotal = 20000 + Math.max(0, qty - 1) * 18500;
+      }
     } else if (kind === "breakfast" && BREAKFAST.includes(name)) {
       if (!breakfastOpen()) {
         throw new Error("Menu ăn sáng chỉ nhận đơn từ 05:00 đến 06:10.");
@@ -293,10 +326,24 @@ function calculateItems(input) {
       unitPrice = 16000;
       lineTotal = qty * unitPrice;
     } else if (kind === "custom_bread") {
-      unitPrice = 14500;
+      let basePrice;
+
+      if (area === "Khu A") basePrice = 12000;
+      else if (area === "Khu B") basePrice = 14000;
+      else basePrice = 14500;
+
+      const extra = customCount === 1 ? 1000 : 500;
+      unitPrice = basePrice + extra;
       lineTotal = qty * unitPrice;
     } else if (kind === "custom_drink") {
-      unitPrice = 13500;
+      let basePrice;
+
+      if (area === "Khu A") basePrice = 15000;
+      else if (area === "Khu B") basePrice = 13000;
+      else basePrice = 13500;
+
+      const extra = customCount === 1 ? 1000 : 500;
+      unitPrice = basePrice + extra;
       lineTotal = qty * unitPrice;
     } else {
       throw new Error("Có món không hợp lệ trong đơn hàng.");
@@ -304,6 +351,11 @@ function calculateItems(input) {
 
     result.push({ name, kind, qty, unitPrice, lineTotal });
     total += lineTotal;
+  }
+
+  // Nếu tổng có đuôi 500đ thì bỏ 500đ.
+  if (total % 1000 === 500) {
+    total -= 500;
   }
 
   if (total < 1 || total > 10000000) {
@@ -321,6 +373,7 @@ function formatOrder(order) {
   return [
     `🥖 BÁNH MÌ DY - ĐƠN HÀNG MỚI #${order.order_code}`,
     "",
+    `📍 Khu vực: ${order.location_area}`,
     ...lines,
     "",
     `💰 Tổng cộng: ${order.total.toLocaleString("vi-VN")}đ`,
@@ -333,226 +386,161 @@ function formatOrder(order) {
   ].join("\n");
 }
 
-// GỬI OTP
-app.post("/api/affiliate/request-otp", async (req, res) => {
-  try {
-    if (!mailer) {
-      return res.status(503).json({
-        error: "Chưa cấu hình Gmail gửi mã xác nhận."
-      });
-    }
-
-    const email = String(req.body.email || "").trim().toLowerCase();
-
-    if (!validEmail(email)) {
-      return res.status(400).json({ error: "Email chưa hợp lệ." });
-    }
-
-    const existing = await pool.query(
-      "SELECT last_sent_at FROM affiliate_otps WHERE email=$1",
-      [email]
-    );
-
-    if (existing.rowCount) {
-      const elapsed =
-        Date.now() - new Date(existing.rows[0].last_sent_at).getTime();
-
-      if (elapsed < 60000) {
-        return res.status(429).json({
-          error: "Vui lòng chờ 60 giây trước khi gửi mã mới."
-        });
-      }
-    }
-
-    const account = await pool.query(
-      "SELECT id FROM affiliate_accounts WHERE email=$1",
-      [email]
-    );
-
-    if (account.rowCount) {
-      return res.status(409).json({
-        error: "Email này đã có tài khoản. Hãy đăng nhập."
-      });
-    }
-
-    const otp = String(crypto.randomInt(100000, 1000000));
-    const otpHash = makeOtp(email, otp);
-
-    await pool.query(
-      `INSERT INTO affiliate_otps(email, otp_hash, expires_at, attempts, last_sent_at)
-       VALUES($1, $2, NOW() + INTERVAL '${OTP_MINUTES} minutes', 0, NOW())
-       ON CONFLICT(email) DO UPDATE SET
-         otp_hash=EXCLUDED.otp_hash,
-         expires_at=EXCLUDED.expires_at,
-         attempts=0,
-         last_sent_at=NOW()`,
-      [email, otpHash]
-    );
-
-    await mailer.sendMail({
-      from: EMAIL_FROM,
-      to: email,
-      subject: "Mã xác nhận tài khoản hoa hồng - Bánh Mì Dy",
-      text: `Mã xác nhận của bạn là: ${otp}\nMã có hiệu lực trong ${OTP_MINUTES} phút. Không chia sẻ mã này với người khác.`,
-      html: `
-        <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto">
-          <h2 style="color:#a8441b">Bánh Mì Dy</h2>
-          <p>Mã xác nhận tài khoản hoa hồng của bạn:</p>
-          <h1 style="letter-spacing:8px;color:#a8441b">${otp}</h1>
-          <p>Mã có hiệu lực trong ${OTP_MINUTES} phút.</p>
-          <p>Không chia sẻ mã này với người khác.</p>
-        </div>`
-    });
-
-    res.json({ message: "Đã gửi mã xác nhận. Vui lòng kiểm tra email." });
-
-  } catch (e) {
-    console.error("Send OTP error:", e.message);
-    res.status(500).json({
-      error: "Không gửi được email. Hãy thử lại sau."
-    });
-  }
-});
-
 // ĐĂNG KÝ TÀI KHOẢN HOA HỒNG
 app.post("/api/affiliate/register", async (req, res) => {
-  const email = String(req.body.email || "").trim().toLowerCase();
-  const otp = String(req.body.otp || "").trim();
+  const username = cleanText(req.body.username, 20);
   const password = String(req.body.password || "");
+  const confirmPassword = String(req.body.confirmPassword || "");
+  const note = cleanText(req.body.note, 300);
 
-  if (!validEmail(email) || !/^\d{6}$/.test(otp) || !validPassword(password)) {
+  if (!validUsername(username)) {
     return res.status(400).json({
-      error: "Email, mã OTP hoặc mật khẩu chưa hợp lệ. Mật khẩu cần ít nhất 8 ký tự."
+      error: "Tên đăng nhập cần 4–20 ký tự, chỉ gồm chữ, số và dấu gạch dưới."
     });
   }
 
-  const client = await pool.connect();
+  if (!validPassword(password)) {
+    return res.status(400).json({
+      error: "Mật khẩu cần từ 8 đến 100 ký tự."
+    });
+  }
+
+  if (password !== confirmPassword) {
+    return res.status(400).json({
+      error: "Mật khẩu xác nhận không khớp."
+    });
+  }
 
   try {
-    await client.query("BEGIN");
-
-    const otpResult = await client.query(
-      `SELECT otp_hash, expires_at, attempts
-       FROM affiliate_otps WHERE email=$1 FOR UPDATE`,
-      [email]
-    );
-
-    if (!otpResult.rowCount) {
-      throw new Error("Bạn cần yêu cầu mã xác nhận trước.");
-    }
-
-    const record = otpResult.rows[0];
-
-    if (new Date(record.expires_at) < new Date()) {
-      throw new Error("Mã xác nhận đã hết hạn. Hãy yêu cầu mã mới.");
-    }
-
-    if (record.attempts >= 5) {
-      throw new Error("Bạn đã nhập sai quá số lần cho phép. Hãy yêu cầu mã mới.");
-    }
-
-    const submittedHash = makeOtp(email, otp);
-    const a = Buffer.from(submittedHash, "hex");
-    const b = Buffer.from(record.otp_hash, "hex");
-    const correct = a.length === b.length && crypto.timingSafeEqual(a, b);
-
-    if (!correct) {
-      await client.query(
-        "UPDATE affiliate_otps SET attempts=attempts+1 WHERE email=$1",
-        [email]
-      );
-
-      await client.query("COMMIT");
-
-      return res.status(400).json({
-        error: "Mã xác nhận không đúng."
-      });
-    }
-
     const passwordHash = makePasswordHash(password);
-    let account;
-    let created = false;
+    let account = null;
 
     for (let i = 0; i < 5; i++) {
       const code = makeReferralCode();
 
       try {
-        const result = await client.query(
-          `INSERT INTO affiliate_accounts(email, password_hash, referral_code)
-           VALUES($1, $2, $3)
-           RETURNING id, email, referral_code`,
-          [email, passwordHash, code]
+        const result = await pool.query(
+          `INSERT INTO affiliate_accounts
+           (username, password_hash, referral_code, admin_note, approved)
+           VALUES($1, $2, $3, $4, FALSE)
+           RETURNING id, username`,
+          [username, passwordHash, code, note]
         );
 
         account = result.rows[0];
-        created = true;
         break;
-
       } catch (e) {
-        if (e.code !== "23505") throw e;
+        if (e.code === "23505") {
+          const exists = await pool.query(
+            "SELECT id FROM affiliate_accounts WHERE username=$1",
+            [username]
+          );
+
+          if (exists.rowCount) {
+            return res.status(409).json({
+              error: "Tên đăng nhập đã được sử dụng."
+            });
+          }
+        } else {
+          throw e;
+        }
       }
     }
 
-    if (!created) {
-      throw new Error("Không tạo được mã giới thiệu. Vui lòng thử lại.");
+    if (!account) {
+      throw new Error("Không tạo được tài khoản. Vui lòng thử lại.");
     }
 
-    await client.query("DELETE FROM affiliate_otps WHERE email=$1", [email]);
-    await client.query("COMMIT");
+    let notificationSent = false;
 
-    const token = await createSession(account.id);
+    try {
+      await telegram("sendMessage", {
+        chat_id: CHAT_ID,
+        text: [
+          "🆕 YÊU CẦU ĐĂNG KÝ HOA HỒNG",
+          "",
+          `👤 Tên đăng nhập: ${username}`,
+          `📝 Ghi chú: ${note || "Không có"}`,
+          "",
+          "Hãy chọn xác nhận hoặc từ chối."
+        ].join("\n"),
+        reply_markup: {
+          inline_keyboard: [[
+            {
+              text: "✅ XÁC NHẬN",
+              callback_data: `affiliate_approve:${account.id}`
+            },
+            {
+              text: "❌ TỪ CHỐI",
+              callback_data: `affiliate_reject:${account.id}`
+            }
+          ]]
+        }
+      });
 
-    res.json({
-      message: "Tạo tài khoản thành công.",
-      token,
-      account: {
-        email: account.email,
-        referralCode: account.referral_code
-      }
+      notificationSent = true;
+    } catch (e) {
+      console.error("Affiliate notification error:", e.message);
+    }
+
+    res.status(201).json({
+      ok: true,
+      pending: true,
+      notificationSent,
+      message: notificationSent
+        ? "Đăng ký thành công. Vui lòng chờ admin duyệt tài khoản."
+        : "Đã lưu đăng ký nhưng chưa gửi được thông báo cho admin."
     });
-
   } catch (e) {
-    await client.query("ROLLBACK").catch(() => {});
-    res.status(400).json({ error: e.message || "Không đăng ký được." });
-
-  } finally {
-    client.release();
+    console.error("Affiliate registration error:", e.message);
+    res.status(500).json({
+      error: e.message || "Không đăng ký được tài khoản."
+    });
   }
 });
 
 // ĐĂNG NHẬP HOA HỒNG
 app.post("/api/affiliate/login", async (req, res) => {
   try {
-    const email = String(req.body.email || "").trim().toLowerCase();
+    const username = cleanText(req.body.username, 20);
     const password = String(req.body.password || "");
 
     const result = await pool.query(
-      `SELECT id, email, password_hash, referral_code
-       FROM affiliate_accounts WHERE email=$1`,
-      [email]
+      `SELECT id, username, password_hash, referral_code, approved
+       FROM affiliate_accounts
+       WHERE username=$1`,
+      [username]
     );
 
     if (!result.rowCount ||
         !checkPassword(password, result.rows[0].password_hash)) {
       return res.status(401).json({
-        error: "Email hoặc mật khẩu không đúng."
+        error: "Tên đăng nhập hoặc mật khẩu không đúng."
       });
     }
 
     const account = result.rows[0];
+
+    if (!account.approved) {
+      return res.status(403).json({
+        error: "Tài khoản đang chờ admin duyệt."
+      });
+    }
+
     const token = await createSession(account.id);
 
     res.json({
       token,
       account: {
-        email: account.email,
+        username: account.username,
         referralCode: account.referral_code
       }
     });
-
   } catch (e) {
     console.error("Affiliate login error:", e.message);
-    res.status(500).json({ error: "Không đăng nhập được." });
+    res.status(500).json({
+      error: "Không đăng nhập được."
+    });
   }
 });
 
@@ -563,13 +551,13 @@ app.get("/api/affiliate/me", async (req, res) => {
 
     if (!account) {
       return res.status(401).json({
-        error: "Phiên đăng nhập đã hết hạn."
+        error: "Phiên đăng nhập đã hết hạn hoặc tài khoản chưa được duyệt."
       });
     }
 
     const result = await pool.query(
       `SELECT
-        a.email,
+        a.username,
         a.referral_code,
         a.balance,
         a.total_earned,
@@ -578,10 +566,10 @@ app.get("/api/affiliate/me", async (req, res) => {
         (SELECT COUNT(*) FROM orders o
          WHERE o.referral_account_id=a.id) AS referred_orders,
         (SELECT COUNT(*) FROM orders o
-         WHERE o.referral_account_id=a.id AND o.status='confirmed') AS confirmed_orders,
-        (SELECT COUNT(*) FROM referral_commissions c
-         WHERE c.affiliate_account_id=a.id) AS commission_orders
-       FROM affiliate_accounts a WHERE a.id=$1`,
+         WHERE o.referral_account_id=a.id
+           AND o.status='confirmed') AS confirmed_orders
+       FROM affiliate_accounts a
+       WHERE a.id=$1`,
       [account.id]
     );
 
@@ -590,7 +578,8 @@ app.get("/api/affiliate/me", async (req, res) => {
        FROM referral_commissions c
        JOIN orders o ON o.id=c.order_id
        WHERE c.affiliate_account_id=$1
-       ORDER BY c.created_at DESC LIMIT 30`,
+       ORDER BY c.created_at DESC
+       LIMIT 30`,
       [account.id]
     );
 
@@ -600,10 +589,11 @@ app.get("/api/affiliate/me", async (req, res) => {
       ...result.rows[0],
       history: history.rows
     });
-
   } catch (e) {
     console.error("Affiliate stats error:", e.message);
-    res.status(500).json({ error: "Không tải được thống kê." });
+    res.status(500).json({
+      error: "Không tải được thống kê."
+    });
   }
 });
 
@@ -621,9 +611,10 @@ app.post("/api/affiliate/logout", async (req, res) => {
     }
 
     res.json({ ok: true });
-
   } catch (e) {
-    res.status(500).json({ error: "Không đăng xuất được." });
+    res.status(500).json({
+      error: "Không đăng xuất được."
+    });
   }
 });
 
@@ -643,7 +634,8 @@ app.post("/api/referral/visit", async (req, res) => {
     }
 
     const account = await pool.query(
-      "SELECT id FROM affiliate_accounts WHERE referral_code=$1",
+      `SELECT id FROM affiliate_accounts
+       WHERE referral_code=$1 AND approved=TRUE`,
       [code]
     );
 
@@ -661,7 +653,6 @@ app.post("/api/referral/visit", async (req, res) => {
     );
 
     res.json({ ok: true });
-
   } catch (e) {
     console.error("Referral visit error:", e.message);
     res.status(500).json({
@@ -673,9 +664,16 @@ app.post("/api/referral/visit", async (req, res) => {
 // NHẬN ĐƠN HÀNG
 app.post("/api/orders", async (req, res) => {
   try {
+    const area = cleanText(req.body.area, 20);
     const schoolRoom = cleanText(req.body.schoolRoom, 40);
     const phone = cleanText(req.body.phone, 20);
     const adminNote = cleanText(req.body.adminNote, 500);
+
+    if (!["Khu A", "Khu B", "Khu C"].includes(area)) {
+      return res.status(400).json({
+        error: "Vui lòng chọn khu vực nhận hàng."
+      });
+    }
 
     if (!schoolRoom) {
       return res.status(400).json({
@@ -689,14 +687,15 @@ app.post("/api/orders", async (req, res) => {
       });
     }
 
-    const { items, total } = calculateItems(req.body.items);
+    const { items, total } = calculateItems(req.body.items, area);
 
     let referralCode = cleanText(req.body.referralCode, 20).toUpperCase();
     let referralAccountId = null;
 
     if (/^[A-F0-9]{10}$/.test(referralCode)) {
       const ref = await pool.query(
-        "SELECT id FROM affiliate_accounts WHERE referral_code=$1",
+        `SELECT id FROM affiliate_accounts
+         WHERE referral_code=$1 AND approved=TRUE`,
         [referralCode]
       );
 
@@ -711,7 +710,6 @@ app.post("/api/orders", async (req, res) => {
 
     const orderingAffiliate = await getAffiliate(req);
 
-    // Không tự nhận hoa hồng từ đơn của chính mình.
     if (
       orderingAffiliate &&
       referralAccountId &&
@@ -726,9 +724,9 @@ app.post("/api/orders", async (req, res) => {
     const inserted = await pool.query(
       `INSERT INTO orders(
         order_code, items, total, school_room, phone,
-        admin_note, referral_code, referral_account_id
+        admin_note, referral_code, referral_account_id, location_area
       )
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
       RETURNING id`,
       [
         orderCode,
@@ -738,7 +736,8 @@ app.post("/api/orders", async (req, res) => {
         phone,
         adminNote,
         referralCode || null,
-        referralAccountId
+        referralAccountId,
+        area
       ]
     );
 
@@ -750,7 +749,8 @@ app.post("/api/orders", async (req, res) => {
       school_room: schoolRoom,
       phone,
       admin_note: adminNote,
-      referral_code: referralCode
+      referral_code: referralCode,
+      location_area: area
     };
 
     let notificationSent = false;
@@ -775,7 +775,6 @@ app.post("/api/orders", async (req, res) => {
       );
 
       notificationSent = true;
-
     } catch (e) {
       console.error("Telegram notification error:", e.message);
 
@@ -795,17 +794,13 @@ app.post("/api/orders", async (req, res) => {
         ? "Đặt hàng thành công."
         : "Đơn đã được lưu nhưng chưa gửi được thông báo."
     });
-
   } catch (e) {
     console.error("Create order error:", e.message);
-
     res.status(400).json({
       error: e.message || "Không đặt được hàng."
     });
   }
-});
-
-// KIỂM TRA TRẠNG THÁI ĐƠN
+});// KIỂM TRA TRẠNG THÁI ĐƠN
 app.get("/api/orders/:id/status", async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -831,9 +826,11 @@ app.get("/api/orders/:id/status", async (req, res) => {
 
     res.json({
       orderCode: result.rows[0].order_code,
-      status: result.rows[0].status
+      status: result.rows[0].status,
+      message: result.rows[0].status === "confirmed"
+        ? "cảm ơn quý khách nhìu❤️"
+        : "Đơn hàng đang chờ xác nhận."
     });
-
   } catch (e) {
     console.error("Order status error:", e.message);
     res.status(500).json({
@@ -842,7 +839,8 @@ app.get("/api/orders/:id/status", async (req, res) => {
   }
 });
 
-// WEBHOOK TELEGRAM - XÁC NHẬN ĐƠN VÀ CỘNG HOA HỒNG
+// WEBHOOK TELEGRAM
+// DUYỆT TÀI KHOẢN VÀ XÁC NHẬN ĐƠN
 app.post("/telegram/webhook/:secret", async (req, res) => {
   const headerSecret =
     req.get("X-Telegram-Bot-Api-Secret-Token") || "";
@@ -854,25 +852,106 @@ app.post("/telegram/webhook/:secret", async (req, res) => {
     return res.sendStatus(403);
   }
 
-  // Telegram nhận phản hồi ngay, tránh gửi lại webhook.
+  // Telegram nhận phản hồi ngay để tránh gửi lại webhook.
   res.sendStatus(200);
 
   try {
     const cb = req.body.callback_query;
-
     if (!cb) return;
 
-    // Chỉ admin được xác nhận đơn.
+    // Chỉ admin được thao tác.
     if (!ADMIN_ID || String(cb.from.id) !== String(ADMIN_ID)) {
       await telegram("answerCallbackQuery", {
         callback_query_id: cb.id,
-        text: "Bạn không có quyền xác nhận đơn này.",
+        text: "Bạn không có quyền thực hiện thao tác này.",
         show_alert: true
       });
       return;
     }
 
-    const match = String(cb.data || "").match(/^confirm:(\d+)$/);
+    const data = String(cb.data || "");
+
+    // ADMIN DUYỆT TÀI KHOẢN HOA HỒNG
+    const approveMatch = data.match(/^affiliate_approve:(\d+)$/);
+    const rejectMatch = data.match(/^affiliate_reject:(\d+)$/);
+
+    if (approveMatch || rejectMatch) {
+      const accountId = Number(
+        (approveMatch || rejectMatch)[1]
+      );
+
+      if (approveMatch) {
+        const result = await pool.query(
+          `UPDATE affiliate_accounts
+           SET approved=TRUE
+           WHERE id=$1 AND approved=FALSE
+           RETURNING username`,
+          [accountId]
+        );
+
+        if (!result.rowCount) {
+          await telegram("answerCallbackQuery", {
+            callback_query_id: cb.id,
+            text: "Tài khoản không tồn tại hoặc đã được xử lý."
+          });
+          return;
+        }
+
+        await telegram("answerCallbackQuery", {
+          callback_query_id: cb.id,
+          text: "Đã duyệt tài khoản!"
+        });
+
+        if (cb.message) {
+          await telegram("editMessageText", {
+            chat_id: cb.message.chat.id,
+            message_id: cb.message.message_id,
+            text: [
+              "✅ ĐÃ DUYỆT TÀI KHOẢN HOA HỒNG",
+              "",
+              `👤 Tên đăng nhập: ${result.rows[0].username}`
+            ].join("\n")
+          });
+        }
+      } else {
+        const result = await pool.query(
+          `DELETE FROM affiliate_accounts
+           WHERE id=$1 AND approved=FALSE
+           RETURNING username`,
+          [accountId]
+        );
+
+        if (!result.rowCount) {
+          await telegram("answerCallbackQuery", {
+            callback_query_id: cb.id,
+            text: "Tài khoản không tồn tại hoặc đã được xử lý."
+          });
+          return;
+        }
+
+        await telegram("answerCallbackQuery", {
+          callback_query_id: cb.id,
+          text: "Đã từ chối đăng ký."
+        });
+
+        if (cb.message) {
+          await telegram("editMessageText", {
+            chat_id: cb.message.chat.id,
+            message_id: cb.message.message_id,
+            text: [
+              "❌ ĐÃ TỪ CHỐI TÀI KHOẢN HOA HỒNG",
+              "",
+              `👤 Tên đăng nhập: ${result.rows[0].username}`
+            ].join("\n")
+          });
+        }
+      }
+
+      return;
+    }
+
+    // ADMIN XÁC NHẬN ĐƠN HÀNG
+    const match = data.match(/^confirm:(\d+)$/);
 
     if (!match) {
       await telegram("answerCallbackQuery", {
@@ -923,7 +1002,7 @@ app.post("/telegram/webhook/:secret", async (req, res) => {
               ]
             );
 
-            // Chỉ cộng tiền nếu bản ghi hoa hồng vừa được tạo.
+            // Chỉ cộng tiền khi hoa hồng vừa được tạo.
             if (commission.rowCount) {
               await client.query(
                 `UPDATE affiliate_accounts
@@ -940,11 +1019,9 @@ app.post("/telegram/webhook/:secret", async (req, res) => {
       }
 
       await client.query("COMMIT");
-
     } catch (e) {
       await client.query("ROLLBACK");
       throw e;
-
     } finally {
       client.release();
     }
@@ -974,7 +1051,9 @@ app.post("/telegram/webhook/:secret", async (req, res) => {
       await telegram("editMessageReplyMarkup", {
         chat_id: cb.message.chat.id,
         message_id: cb.message.message_id,
-        reply_markup: { inline_keyboard: [] }
+        reply_markup: {
+          inline_keyboard: []
+        }
       });
 
       await telegram("sendMessage", {
@@ -982,7 +1061,6 @@ app.post("/telegram/webhook/:secret", async (req, res) => {
         text: `✅ ĐƠN HÀNG #${order.order_code} ĐÃ ĐƯỢC XÁC NHẬN!`
       });
     }
-
   } catch (e) {
     console.error("Webhook callback error:", e.message);
   }
@@ -990,7 +1068,10 @@ app.post("/telegram/webhook/:secret", async (req, res) => {
 
 // THIẾT LẬP WEBHOOK
 app.get("/setup-webhook", async (req, res) => {
-  if (!req.query.key || req.query.key !== WEBHOOK_SETUP_KEY) {
+  if (
+    !req.query.key ||
+    req.query.key !== WEBHOOK_SETUP_KEY
+  ) {
     return res.status(403).send("Forbidden");
   }
 
@@ -1006,10 +1087,11 @@ app.get("/setup-webhook", async (req, res) => {
     res.send(
       "Đã kết nối webhook Telegram thành công. Bạn có thể đóng trang này."
     );
-
   } catch (e) {
     console.error("Setup webhook error:", e.message);
-    res.status(500).send("Thiết lập webhook thất bại: " + e.message);
+    res.status(500).send(
+      "Thiết lập webhook thất bại: " + e.message
+    );
   }
 });
 
@@ -1018,7 +1100,7 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true });
 });
 
-// KHỞI ĐỘNG
+// KHỞI ĐỘNG SERVER
 initDb()
   .then(() => {
     app.listen(PORT, () => {
