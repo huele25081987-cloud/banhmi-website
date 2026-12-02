@@ -1,113 +1,336 @@
+
 <!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đặt bánh mì</title>
+<title>Bánh Mì Dy</title>
 <style>
-:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#252525;background:#fff8ed}
-*{box-sizing:border-box}body{margin:0;padding:16px;max-width:760px;margin:auto}
-header{text-align:center;padding:16px 8px}h1{margin:4px;color:#9b3d16}h2{font-size:20px;margin:12px 0}
-.panel{background:white;border:1px solid #f0d8c4;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 12px #7433000b}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f3e8df}
-.row:last-child{border-bottom:0}.muted{color:#777;font-size:13px}.price{font-weight:700;color:#9b3d16}
-.controls{display:flex;align-items:center;gap:8px}button{border:0;border-radius:10px;padding:10px 13px;background:#a8441b;color:white;font-weight:700}
-button:disabled{opacity:.35}button.secondary{background:#eee;color:#333}input{padding:11px;border:1px solid #ddd;border-radius:9px;width:100%;margin:5px 0 10px}
-.qty{min-width:20px;text-align:center;font-weight:700}.remove{background:#f3e5dc;color:#a22;padding:6px 10px}
-.closed{opacity:.38;pointer-events:none}.total{font-size:21px;font-weight:800;color:#9b3d16}.primary{width:100%;padding:14px;font-size:16px}
-#login{max-width:420px;margin:30px auto}#notice{white-space:pre-line;text-align:center;font-weight:700}
+:root{font-family:system-ui,sans-serif;color:#29221d;background:#fff7ec}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;max-width:760px;margin:auto}
+header{text-align:center;padding:20px 8px}
+h1{color:#a8441b;margin:4px;font-size:30px}
+h2{font-size:20px;margin:8px 0 14px}
+.panel{background:white;border:1px solid #f0d8c4;border-radius:16px;padding:16px;margin:13px 0;box-shadow:0 3px 12px #7433000b}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #f3e8df}
+.row:last-child{border-bottom:0}
+.muted{color:#777;font-size:13px}
+.price{font-weight:700;color:#a8441b}
+.controls{display:flex;align-items:center;gap:8px}
+button{border:0;border-radius:10px;padding:10px 13px;background:#a8441b;color:white;font-weight:700;cursor:pointer}
+button:disabled{opacity:.35}
+button.secondary{background:#eee;color:#333}
+input{padding:12px;border:1px solid #ddd;border-radius:9px;width:100%;margin:6px 0 12px;font-size:15px}
+label{font-weight:600;font-size:14px}
+.qty{min-width:20px;text-align:center;font-weight:700}
+.remove{background:#f3e5dc;color:#a22;padding:6px 10px}
+.closed{opacity:.38;pointer-events:none}
+.total{font-size:21px;font-weight:800;color:#a8441b}
+.primary{width:100%;padding:14px;font-size:16px}
+#login{max-width:420px;margin:30px auto}
+#notice{white-space:pre-line;text-align:center;font-weight:700;margin-top:12px}
+.field{margin:12px 0}
+.custom-box{background:#fffaf5;border:1px dashed #e6c3a8;padding:12px;border-radius:12px;margin:10px 0}
+.pay{background:#fff8ed;border-radius:12px;padding:14px;line-height:1.8}
+.pay strong{color:#a8441b}
 </style>
 </head>
 <body>
+
 <section id="login" class="panel">
-  <h2>Chào mừng quý khách</h2>
-  <label>Tên đăng nhập</label><input id="username" autocomplete="username" placeholder="Tên đăng nhập">
-  <label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" placeholder="Mật khẩu">
-  <button class="primary" onclick="login()">Đăng nhập</button>
-  <button class="secondary primary" style="margin-top:8px" onclick="enterShop()">Bỏ qua</button>
-  <p class="muted">Quý khách có thể bỏ qua đăng nhập để đặt món.</p>
+<h2>Chào mừng quý khách ❤️</h2>
+<label>Tên đăng nhập</label>
+<input id="username" placeholder="Tên đăng nhập" autocomplete="username">
+<label>Mật khẩu</label>
+<input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password">
+<button class="primary" onclick="login()">Đăng nhập</button>
+<button class="secondary primary" style="margin-top:8px" onclick="enterShop()">Bỏ qua</button>
+<p class="muted">Quý khách có thể bỏ qua đăng nhập để đặt món.</p>
 </section>
+
 <main id="shop" hidden>
-<header><h1>🥖 BÁNH MÌ NHÀ MÌNH</h1><div class="muted">Chọn món và đặt hàng tại đây</div></header>
+<header>
+<h1>🥖 BÁNH MÌ DY</h1>
+<div class="muted">Cảm ơn quý khách đã ủng hộ ❤️</div>
+</header>
+
 <section class="panel">
-<h2>Menu bánh mì (cả ngày)</h2>
+<h2>🥖 Menu bánh mì cả ngày</h2>
 <div id="regular"></div>
-<p class="muted">Giá: 20.000đ ổ đầu tiên, từ ổ thứ hai cùng loại: 18.500đ/ổ. Tối đa 20 ổ mỗi loại.</p>
+<p class="muted">Ổ đầu tiên: 20.000đ. Từ ổ thứ hai cùng loại: 18.500đ/ổ. Tối đa 20 ổ mỗi loại.</p>
 </section>
+
 <section class="panel" id="breakfastPanel">
-<h2>☀️ Menu ăn sáng</h2><div id="breakfastTime" class="muted"></div>
+<h2>☀️ Menu ăn sáng</h2>
+<div id="breakfastTime" class="muted"></div>
 <div id="breakfast"></div>
-<p class="muted">Menu ăn sáng hoạt động từ 05:00 đến 06:10 (giờ Việt Nam). Giá 15.000đ/món.</p>
+<p class="muted">Hoạt động từ 05:00 đến 06:10 (giờ Việt Nam). Giá 15.000đ/món.</p>
 </section>
+
 <section class="panel">
-<h2>🛒 Đơn hàng của bạn</h2><div id="cart"><p class="muted">Chưa chọn món nào.</p></div>
-<div class="row"><span class="total">Tổng cộng</span><span id="total" class="total">0đ</span></div>
+<h2>🍞 Bánh đặt riêng</h2>
+<div class="custom-box">
+<label>Nhập tên bánh bạn muốn đặt</label>
+<input id="customBreadName" placeholder="Ví dụ: Bánh mì pate">
+<label>Số lượng</label>
+<input id="customBreadQty" type="number" min="1" max="20" value="1">
+<div class="row">
+<span class="price">14.500đ/cái</span>
+<button onclick="addCustom('bread')">Thêm bánh</button>
+</div>
+</div>
+
+<h2>🥤 Nước uống</h2>
+<div class="custom-box">
+<label>Nhập tên nước bạn muốn đặt</label>
+<input id="customDrinkName" placeholder="Ví dụ: Trà đào">
+<label>Số lượng</label>
+<input id="customDrinkQty" type="number" min="1" max="20" value="1">
+<div class="row">
+<span class="price">13.500đ/ly</span>
+<button onclick="addCustom('drink')">Thêm nước</button>
+</div>
+</div>
+</section>
+
+<section class="panel">
+<h2>📦 Thông tin giao hàng</h2>
+<div class="field">
+<label for="schoolRoom">Số phòng học *</label>
+<input id="schoolRoom" placeholder="Ví dụ: Phòng 10A1">
+</div>
+<div class="field">
+<label for="phone">Số điện thoại *</label>
+<input id="phone" type="tel" placeholder="Nhập số điện thoại của bạn">
+</div>
+<p class="muted">Số phòng học và số điện thoại sẽ được gửi cùng đơn hàng về cửa hàng để giao bánh.</p>
+</section>
+
+<section class="panel">
+<h2>🛒 Đơn hàng của bạn</h2>
+<div id="cart"><p class="muted">Chưa chọn món nào.</p></div>
+<div class="row">
+<span class="total">Tổng cộng</span>
+<span id="total" class="total">0đ</span>
+</div>
 <button class="primary" id="orderBtn" onclick="placeOrder()">ĐẶT HÀNG</button>
 <div id="notice" aria-live="polite"></div>
 </section>
+
+<section class="panel">
+<h2>💳 Thông tin chuyển khoản</h2>
+<div class="pay">
+<strong>Ngân hàng:</strong> Vietcombank (VCB)<br>
+<strong>Số tài khoản:</strong> 1073157667<br>
+<strong>Chủ tài khoản:</strong> NGUYEN THANH DO<br>
+<strong>Nội dung:</strong> Thanh toán đơn Bánh Mì Dy
+</div>
+<p class="muted">Quý khách vui lòng chuyển đúng số tiền theo tổng đơn hàng.</p>
+</section>
+
 </main>
+
 <script>
 const REGULAR=["Bánh mì thịt","Bánh mì trứng","Bánh mì chả","Bánh mì nem nướng"];
 const BREAKFAST=["Xôi ngọt","Xôi mặn","Bánh mì thịt (ăn sáng)","Bánh mì trứng (ăn sáng)","Bánh mì chả (ăn sáng)","Bánh mì xúc xích (ăn sáng)"];
 const cart={};
-let pendingOrder=null, pollTimer=null;
+let pendingOrder=null;
+let pollTimer=null;
+
 function login(){
  if(document.getElementById("username").value==="khachquenne05" && document.getElementById("password").value==="05052010") enterShop();
  else alert("Tên đăng nhập hoặc mật khẩu chưa đúng. Bạn có thể chọn Bỏ qua.");
 }
-function enterShop(){document.getElementById("login").hidden=true;document.getElementById("shop").hidden=false;render();}
+
+function enterShop(){
+ document.getElementById("login").hidden=true;
+ document.getElementById("shop").hidden=false;
+ render();
+}
+
+function money(n){
+ return n.toLocaleString("vi-VN")+"đ";
+}
+
+function linePrice(x){
+ if(x.kind==="regular")return 20000+Math.max(0,x.qty-1)*18500;
+ return x.qty*x.price;
+}
+
 function add(name,price,kind){
- const item=cart[name]||{name,qty:0,kind,price}; if(item.qty>=20)return;
- item.qty++;cart[name]=item;render();
+ const item=cart[name]||{name,qty:0,kind,price};
+ if(item.qty>=20)return alert("Mỗi món tối đa 20 phần nhé!");
+ item.qty++;
+ cart[name]=item;
+ render();
 }
-function minus(name){if(!cart[name])return;cart[name].qty--;if(cart[name].qty<=0)delete cart[name];render();}
-function removeItem(name){delete cart[name];render();}
-function money(n){return n.toLocaleString("vi-VN")+"đ";}
-function linePrice(x){return x.kind==="regular" ? (20000+Math.max(0,x.qty-1)*18500) : x.qty*15000;}
-function row(name,kind,price,disabled=false){
- const q=cart[name]?.qty||0;
- return `<div class="row"><div><b>${name}</b><div class="muted">${money(price)} / món</div></div>
- <div class="controls"><button class="secondary" onclick="minus('${name}')" ${disabled||q===0?"disabled":""}>−</button><span class="qty">${q}</span><button onclick="add('${name}',${price},'${kind}')" ${disabled||q>=20?"disabled":""}>+</button></div></div>`;
+
+function addCustom(type){
+ const bread=type==="bread";
+ const nameInput=document.getElementById(bread?"customBreadName":"customDrinkName");
+ const qtyInput=document.getElementById(bread?"customBreadQty":"customDrinkQty");
+ const name=nameInput.value.trim();
+ const qty=Number(qtyInput.value);
+ if(!name)return alert("Bạn chưa nhập tên món!");
+ if(!Number.isInteger(qty)||qty<1||qty>20)return alert("Số lượng từ 1 đến 20 nhé!");
+
+ const kind=bread?"custom_bread":"custom_drink";
+ const price=bread?14500:13500;
+ const key=kind+":"+name.toLowerCase();
+ const existing=cart[key];
+ if((existing?.qty||0)+qty>20)return alert("Mỗi món tối đa 20 phần nhé!");
+
+ cart[key]={
+  name,
+  qty:(existing?.qty||0)+qty,
+  kind,
+  price
+ };
+ nameInput.value="";
+ qtyInput.value=1;
+ render();
 }
-function breakfastOpen(){const d=new Date();const m=d.getHours()*60+d.getMinutes();return m>=300&&m<=370;}
+
+function minus(key){
+ if(!cart[key])return;
+ cart[key].qty--;
+ if(cart[key].qty<=0)delete cart[key];
+ render();
+}
+
+function removeItem(key){
+ delete cart[key];
+ render();
+}
+
+function breakfastOpen(){
+ const now=new Date();
+ const vietnam=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Ho_Chi_Minh"}));
+ const minutes=vietnam.getHours()*60+vietnam.getMinutes();
+ return minutes>=300&&minutes<=370;
+}
+
+function row(name,kind,price){
+ const key=name;
+ const q=cart[key]?.qty||0;
+ return `<div class="row">
+ <div><b>${name}</b><div class="muted">${money(price)} / món</div></div>
+ <div class="controls">
+ <button class="secondary" onclick="minus('${key}')" ${q===0?"disabled":""}>−</button>
+ <span class="qty">${q}</span>
+ <button onclick="add('${key}',${price},'${kind}')" ${q>=20?"disabled":""}>+</button>
+ </div></div>`;
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
 function render(){
  document.getElementById("regular").innerHTML=REGULAR.map(n=>row(n,"regular",20000)).join("");
+
  const open=breakfastOpen();
  document.getElementById("breakfastTime").textContent=open?"Đang mở menu ăn sáng":"Menu ăn sáng đang đóng";
  document.getElementById("breakfast").className=open?"":"closed";
- document.getElementById("breakfast").innerHTML=BREAKFAST.map(n=>row(n,"breakfast",15000,!open)).join("");
- const entries=Object.values(cart);
- document.getElementById("cart").innerHTML=entries.length?entries.map(x=>`<div class="row"><div><b>${x.name}</b><div class="muted">${x.qty} món</div></div><div class="controls"><b>${money(linePrice(x))}</b><button class="remove" onclick="removeItem('${x.name}')">X</button></div></div>`).join(""):'<p class="muted">Chưa chọn món nào.</p>';
- const total=entries.reduce((s,x)=>s+linePrice(x),0);
+ document.getElementById("breakfast").innerHTML=BREAKFAST.map(n=>{
+  const key=n;
+  const q=cart[key]?.qty||0;
+  return `<div class="row">
+  <div><b>${n}</b><div class="muted">15.000đ / món</div></div>
+  <div class="controls">
+  <button class="secondary" onclick="minus('${key}')" ${!open||q===0?"disabled":""}>−</button>
+  <span class="qty">${q}</span>
+  <button onclick="add('${key}',15000,'breakfast')" ${!open||q>=20?"disabled":""}>+</button>
+  </div></div>`;
+ }).join("");
+
+ const entries=Object.entries(cart);
+ document.getElementById("cart").innerHTML=entries.length?entries.map(([key,x])=>
+ `<div class="row">
+ <div><b>${escapeHTML(x.name)}</b><div class="muted">${x.qty} món</div></div>
+ <div class="controls"><b>${money(linePrice(x))}</b>
+ <button class="remove" onclick="removeItem('${escapeHTML(key)}')">X</button></div>
+ </div>`).join(""):'<p class="muted">Chưa chọn món nào.</p>';
+
+ const total=Object.values(cart).reduce((s,x)=>s+linePrice(x),0);
  document.getElementById("total").textContent=money(total);
  document.getElementById("orderBtn").disabled=!entries.length||!!pendingOrder;
 }
+
 async function placeOrder(){
- const entries=Object.values(cart);if(!entries.length)return;
- const items=entries.map(x=>({name:x.name,qty:x.qty,unitPrice:x.kind==="regular"?20000:15000,lineTotal:linePrice(x)}));
- const btn=document.getElementById("orderBtn"),notice=document.getElementById("notice");
- btn.disabled=true;notice.textContent="Đang gửi đơn...";
+ const entries=Object.values(cart);
+ if(!entries.length)return;
+
+ const schoolRoom=document.getElementById("schoolRoom").value.trim();
+ const phone=document.getElementById("phone").value.trim();
+
+ if(!schoolRoom){
+  alert("Bạn vui lòng nhập số phòng học!");
+  document.getElementById("schoolRoom").focus();
+  return;
+ }
+ if(!/^[0-9+(). -]{8,20}$/.test(phone)){
+  alert("Bạn vui lòng nhập số điện thoại hợp lệ!");
+  document.getElementById("phone").focus();
+  return;
+ }
+
+ const items=entries.map(x=>({
+  name:x.name,
+  qty:x.qty,
+  kind:x.kind
+ }));
+
+ const btn=document.getElementById("orderBtn");
+ const notice=document.getElementById("notice");
+ btn.disabled=true;
+ notice.textContent="Đang gửi đơn...";
+
  try{
-  const r=await fetch("/api/orders",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({items})});
-  const data=await r.json();if(!r.ok)throw new Error(data.error||"Không gửi được đơn.");
-  pendingOrder=data.orderId;notice.textContent=`Đã gửi đơn #${data.orderCode}. Đang chờ xác nhận...`;
-  Object.keys(cart).forEach(k=>delete cart[k]);render();btn.disabled=true;
-  pollTimer=setInterval(checkStatus,3000);checkStatus();
- }catch(e){notice.textContent=e.message;btn.disabled=false;}
+  const r=await fetch("/api/orders",{
+   method:"POST",
+   headers:{"content-type":"application/json"},
+   body:JSON.stringify({items,schoolRoom,phone})
+  });
+  const data=await r.json();
+  if(!r.ok)throw new Error(data.error||"Không gửi được đơn.");
+
+  pendingOrder=data.orderId;
+  notice.textContent=`Đã gửi đơn #${data.orderCode}. Đang chờ cửa hàng xác nhận...`;
+
+  Object.keys(cart).forEach(k=>delete cart[k]);
+  render();
+  btn.disabled=true;
+  pollTimer=setInterval(checkStatus,3000);
+  checkStatus();
+ }catch(e){
+  notice.textContent=e.message;
+  btn.disabled=false;
+ }
 }
+
 async function checkStatus(){
  if(!pendingOrder)return;
  try{
-  const r=await fetch(`/api/orders/${pendingOrder}/status`,{cache:"no-store"});if(!r.ok)return;
+  const r=await fetch(`/api/orders/${pendingOrder}/status`,{cache:"no-store"});
+  if(!r.ok)return;
   const d=await r.json();
   if(d.status==="confirmed"){
-   clearInterval(pollTimer);pendingOrder=null;
+   clearInterval(pollTimer);
+   pendingOrder=null;
    document.getElementById("notice").textContent="cảm ơn quý khách nhìu❤️";
    render();
   }
  }catch(e){}
 }
+
 render();
-setInterval(()=>{if(!document.getElementById("shop").hidden)render();},30000);
+setInterval(()=>{
+ if(!document.getElementById("shop").hidden)render();
+},30000);
 </script>
-</body></html>
+</body>
+</html>
