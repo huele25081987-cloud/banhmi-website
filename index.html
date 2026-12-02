@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="vi">
 <head>
@@ -21,14 +20,15 @@ h2{font-size:20px;margin:8px 0 14px}
 button{border:0;border-radius:10px;padding:10px 13px;background:#a8441b;color:white;font-weight:700;cursor:pointer}
 button:disabled{opacity:.35}
 button.secondary{background:#eee;color:#333}
-input{padding:12px;border:1px solid #ddd;border-radius:9px;width:100%;margin:6px 0 12px;font-size:15px}
+input,select{padding:12px;border:1px solid #ddd;border-radius:9px;width:100%;margin:6px 0 12px;font-size:15px;background:white}
 label{font-weight:600;font-size:14px}
 .qty{min-width:20px;text-align:center;font-weight:700}
 .remove{background:#f3e5dc;color:#a22;padding:6px 10px}
 .closed{opacity:.38;pointer-events:none}
 .total{font-size:21px;font-weight:800;color:#a8441b}
 .primary{width:100%;padding:14px;font-size:16px}
-#login{max-width:420px;margin:30px auto}
+#home{max-width:420px;margin:30px auto;text-align:center}
+#affiliateLogin{max-width:420px;margin:30px auto}
 #notice{white-space:pre-line;text-align:center;font-weight:700;margin-top:12px}
 .field{margin:12px 0}
 .custom-box{background:#fffaf5;border:1px dashed #e6c3a8;padding:12px;border-radius:12px;margin:10px 0}
@@ -41,188 +41,216 @@ label{font-weight:600;font-size:14px}
 .small-btn{padding:8px 10px;font-size:13px}
 #affiliateMessage{white-space:pre-line;font-size:13px;color:#a8441b}
 .linkbox{overflow-wrap:anywhere;background:#fff8ed;padding:10px;border-radius:9px;font-size:13px}
+.back-btn{background:#eee;color:#333;margin-top:10px}
+.area-note{background:#fff8ed;padding:10px;border-radius:10px;font-size:13px}
 </style>
 </head>
 <body>
 
-<section id="login" class="panel">
-<h2>Chào mừng quý khách ❤️</h2>
-
-<label>Tên đăng nhập Khách quen</label>
-<input id="username" placeholder="Tên đăng nhập" autocomplete="username">
-
-<label>Mật khẩu</label>
-<input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password">
-
-<button class="primary" onclick="login()">Đăng nhập Khách quen</button>
-
-<button class="primary" style="margin-top:8px;background:#71300f;font-size:19px;font-weight:900;border:2px solid #a8441b;box-shadow:0 3px 8px #a8441b55" onclick="enterShop()">BỎ QUA → VÀO ĐẶT MÓN</button>
-
-<p class="muted">Quý khách có thể bỏ qua đăng nhập để đặt món.</p>
-
-<div class="account-box">
-<h2>🌟 Tài khoản hoa hồng</h2>
-<p class="muted">Đăng ký để nhận 1.000đ cho mỗi đơn hàng hợp lệ được xác nhận qua link giới thiệu của bạn.</p>
-
-<label>Email</label>
-<input id="affiliateEmail" type="email" placeholder="Nhập địa chỉ Gmail" autocomplete="email">
-
-<label>Mật khẩu</label>
-<input id="affiliatePassword" type="password" placeholder="Ít nhất 8 ký tự" autocomplete="new-password">
-
-<button class="primary" onclick="affiliateLogin()">Đăng nhập tài khoản hoa hồng</button>
-
-<div style="margin-top:16px;border-top:1px solid #f0d8c4;padding-top:14px">
-<b>Chưa có tài khoản?</b>
-<p class="muted">Nhập email rồi yêu cầu mã xác nhận.</p>
-<button class="secondary primary" onclick="requestOtp()">Gửi mã OTP về email</button>
-
-<div id="otpArea" hidden>
-<label>Mã OTP 6 số</label>
-<input id="affiliateOtp" inputmode="numeric" maxlength="6" placeholder="Nhập mã trong email">
-
-<label>Tạo mật khẩu</label>
-<input id="affiliateNewPassword" type="password" placeholder="Ít nhất 8 ký tự">
-
-<label>Nhập lại mật khẩu</label>
-<input id="affiliateConfirmPassword" type="password" placeholder="Nhập lại mật khẩu">
-
-<button class="primary" onclick="affiliateRegister()">Xác nhận và tạo tài khoản</button>
-</div>
-<p id="affiliateMessage"></p>
-</div>
-</div>
+<!-- TRANG ĐẦU -->
+<section id="home" class="panel">
+  <h1>🥖 BÁNH MÌ DY</h1>
+  <p class="muted">Chào mừng quý khách ❤️</p>
+  <button class="primary" style="font-size:20px;font-weight:900;padding:17px" onclick="enterShop()">
+    MUA ĐỒ ĂN
+  </button>
+  <button class="secondary" style="margin-top:12px;width:auto" onclick="showAffiliateLogin()">
+    Hoa hồng
+  </button>
 </section>
 
+<!-- ĐĂNG NHẬP / ĐĂNG KÝ HOA HỒNG -->
+<section id="affiliateLogin" class="panel" hidden>
+  <h2>🌟 Tài khoản hoa hồng</h2>
+  <p class="muted">Nhận 1.000đ cho mỗi đơn hàng hợp lệ được xác nhận qua link giới thiệu của bạn.</p>
+
+  <div id="affiliateLoginForm">
+    <label>Tên đăng nhập</label>
+    <input id="affiliateUsername" placeholder="Tên đăng nhập" autocomplete="username">
+
+    <label>Mật khẩu</label>
+    <input id="affiliatePassword" type="password" placeholder="Mật khẩu" autocomplete="current-password">
+
+    <button class="primary" onclick="affiliateLogin()">Đăng nhập</button>
+
+    <div class="account-box">
+      <b>Chưa có tài khoản?</b>
+      <p class="muted">Tạo tài khoản để gửi yêu cầu cho admin duyệt.</p>
+
+      <label>Tên đăng nhập</label>
+      <input id="registerUsername" placeholder="4–20 ký tự, chữ và số">
+
+      <label>Mật khẩu</label>
+      <input id="registerPassword" type="password" placeholder="Ít nhất 8 ký tự">
+
+      <label>Nhập lại mật khẩu</label>
+      <input id="registerConfirmPassword" type="password" placeholder="Nhập lại mật khẩu">
+
+      <label>Ghi chú gửi đến admin (không bắt buộc)</label>
+      <input id="registerNote" maxlength="300" placeholder="Ghi chú nếu có">
+
+      <button class="primary" onclick="affiliateRegister()">Đăng ký tài khoản</button>
+    </div>
+  </div>
+
+  <p id="affiliateMessage"></p>
+  <button class="back-btn" onclick="showHome()">Quay lại</button>
+</section>
+
+<!-- KHU VỰC ĐẶT MÓN -->
 <main id="shop" hidden>
 <header>
-<h1>🥖 BÁNH MÌ DY</h1>
-<div class="muted">Cảm ơn quý khách đã ủng hộ ❤️</div>
+  <h1>🥖 BÁNH MÌ DY</h1>
+  <div class="muted">Cảm ơn quý khách đã ủng hộ ❤️</div>
 </header>
 
+<!-- BẢNG HOA HỒNG -->
 <section class="panel" id="affiliateDashboard" hidden>
-<h2>🌟 Tài khoản hoa hồng</h2>
-<div id="affiliateInfo" class="muted"></div>
+  <h2>🌟 Tài khoản hoa hồng</h2>
+  <div id="affiliateInfo" class="muted"></div>
 
-<div class="field">
-<label>Link giới thiệu của bạn</label>
-<div id="referralLink" class="linkbox"></div>
-<button class="secondary small-btn" onclick="copyReferral()">Sao chép link</button>
-<button class="small-btn" onclick="shareReferral()">Chia sẻ link</button>
-</div>
+  <div class="field">
+    <label>Link giới thiệu của bạn</label>
+    <div id="referralLink" class="linkbox"></div>
+    <button class="secondary small-btn" onclick="copyReferral()">Sao chép link</button>
+    <button class="small-btn" onclick="shareReferral()">Chia sẻ link</button>
+  </div>
 
-<div class="stats">
-<div class="stat">
-<span class="muted">Lượt truy cập</span>
-<b id="statVisits">0</b>
-</div>
-<div class="stat">
-<span class="muted">Đơn phát sinh</span>
-<b id="statOrders">0</b>
-</div>
-<div class="stat">
-<span class="muted">Đơn đã xác nhận</span>
-<b id="statConfirmed">0</b>
-</div>
-<div class="stat">
-<span class="muted">Tổng hoa hồng</span>
-<b id="statEarned">0đ</b>
-</div>
-</div>
+  <div class="stats">
+    <div class="stat"><span class="muted">Lượt truy cập</span><b id="statVisits">0</b></div>
+    <div class="stat"><span class="muted">Đơn phát sinh</span><b id="statOrders">0</b></div>
+    <div class="stat"><span class="muted">Đơn đã xác nhận</span><b id="statConfirmed">0</b></div>
+    <div class="stat"><span class="muted">Tổng hoa hồng</span><b id="statEarned">0đ</b></div>
+  </div>
 
-<div class="row">
-<b>Số dư hoa hồng</b>
-<span class="total" id="statBalance">0đ</span>
-</div>
+  <div class="row">
+    <b>Số dư hoa hồng</b>
+    <span class="total" id="statBalance">0đ</span>
+  </div>
 
-<h3>Lịch sử hoa hồng</h3>
-<div id="commissionHistory" class="muted">Chưa có hoa hồng.</div>
-<p class="muted">Hoa hồng được ghi nhận sau khi admin xác nhận đơn. Số dư hiện tại là số liệu ghi nhận trên website, chưa phải khoản thanh toán tự động.</p>
-<button class="secondary small-btn" onclick="logoutAffiliate()">Đăng xuất tài khoản hoa hồng</button>
+  <h3>Lịch sử hoa hồng</h3>
+  <div id="commissionHistory" class="muted">Chưa có hoa hồng.</div>
+  <p class="muted">Hoa hồng được ghi nhận sau khi admin xác nhận đơn. Số dư trên website chưa phải khoản thanh toán tự động.</p>
+  <button class="secondary small-btn" onclick="logoutAffiliate()">Đăng xuất tài khoản hoa hồng</button>
 </section>
 
+<!-- CHỌN KHU VỰC -->
 <section class="panel">
-<h2>🥖 Menu bánh mì cả ngày</h2>
-<div id="regular"></div>
-<p class="muted">Ổ đầu tiên: 20.000đ. Từ ổ thứ hai cùng loại: 18.500đ/ổ. Tối đa 20 ổ mỗi loại.</p>
+  <h2>📍 Khu vực nhận hàng</h2>
+  <label for="area">Chọn khu vực *</label>
+  <select id="area" onchange="render()">
+    <option value="Khu A">Khu A</option>
+    <option value="Khu B">Khu B</option>
+    <option value="Khu C">Khu C</option>
+  </select>
+  <div class="area-note" id="areaPriceNote"></div>
 </section>
 
+<!-- MENU BÁNH MÌ -->
+<section class="panel">
+  <h2>🥖 Menu bánh mì cả ngày</h2>
+  <div id="regular"></div>
+  <p class="muted">Khu A và Khu C: ổ đầu tiên 20.000đ, từ ổ thứ hai 18.500đ. Khu B: 18.000đ/ổ. Tối đa 20 ổ mỗi đơn.</p>
+</section>
+
+<!-- MENU ĂN SÁNG -->
 <section class="panel" id="breakfastPanel">
-<h2>☀️ Menu ăn sáng</h2>
-<div id="breakfastTime" class="muted"></div>
-<div id="breakfast"></div>
-<p class="muted">Hoạt động từ 05:00 đến 06:10 (giờ Việt Nam). Đồng giá 16.000đ/món.</p>
+  <h2>☀️ Menu ăn sáng</h2>
+  <div id="breakfastTime" class="muted"></div>
+  <div id="breakfast"></div>
+  <p class="muted">Hoạt động từ 05:00 đến 06:10 (giờ Việt Nam). Đồng giá 16.000đ/món.</p>
 </section>
 
+<!-- BÁNH ĐẶT RIÊNG VÀ CHAI NƯỚC -->
 <section class="panel">
-<h2>🍞 Bánh đặt riêng</h2>
-<div class="custom-box">
-<label>Nhập tên bánh bạn muốn đặt</label>
-<input id="customBreadName" placeholder="Ví dụ: Bánh que phô mai">
-<label>Số lượng</label>
-<input id="customBreadQty" type="number" min="1" max="20" value="1">
-<div class="row">
-<span class="price">14.500đ/cái</span>
-<button onclick="addCustom('bread')">Thêm bánh</button>
-</div>
-</div>
+  <h2>🍞 Bánh đặt riêng</h2>
+  <div class="custom-box">
+    <label>Nhập tên bánh bạn muốn đặt</label>
+    <input id="customBreadName" placeholder="Ví dụ: Bánh que phô mai">
+    <label>Số lượng</label>
+    <input id="customBreadQty" type="number" min="1" max="20" value="1">
+    <div class="row">
+      <span class="price" id="breadPriceLabel">12.000đ/cái (giá gốc Khu A)</span>
+      <button onclick="addCustom('bread')">Thêm bánh</button>
+    </div>
+  </div>
 
-<h2>🥤 Nước uống</h2>
-<div class="custom-box">
-<label>Nhập tên nước bạn muốn đặt</label>
-<input id="customDrinkName" placeholder="Ví dụ: Tài lộc quá">
-<label>Số lượng</label>
-<input id="customDrinkQty" type="number" min="1" max="20" value="1">
-<div class="row">
-<span class="price">13.500đ/ly</span>
-<button onclick="addCustom('drink')">Thêm nước</button>
-</div>
-</div>
+  <h2>🥤 Chai nước</h2>
+  <div class="custom-box">
+    <label>Nhập tên chai nước bạn muốn đặt</label>
+    <input id="customDrinkName" placeholder="Ví dụ: Tài lộc quá">
+    <label>Số lượng</label>
+    <input id="customDrinkQty" type="number" min="1" max="20" value="1">
+    <div class="row">
+      <span class="price" id="drinkPriceLabel">15.000đ/chai (giá gốc Khu A)</span>
+      <button onclick="addCustom('drink')">Thêm chai nước</button>
+    </div>
+  </div>
+  <p class="muted">Giá cuối cùng được tính theo khu vực và số lượng món trong đơn.</p>
 </section>
 
+<!-- THÔNG TIN GIAO HÀNG -->
 <section class="panel">
-<h2>📦 Thông tin giao hàng</h2>
-<div class="field">
-<label for="schoolRoom">Số phòng học *</label>
-<input id="schoolRoom" placeholder="Ví dụ: Phòng 10A1">
-</div>
-<div class="field">
-<label for="phone">Số điện thoại *</label>
-<input id="phone" type="tel" placeholder="Nhập số điện thoại của bạn">
-</div>
-<div class="field">
-<label for="adminNote">Ghi chú gửi đến admin</label>
-<input id="adminNote" maxlength="500" placeholder="Ghi chú nếu có">
-</div>
-<p class="muted">Số phòng học, số điện thoại và ghi chú sẽ được gửi cùng đơn hàng về cửa hàng.</p>
+  <h2>📦 Thông tin giao hàng</h2>
+  <div class="field">
+    <label for="schoolRoom">Số phòng học *</label>
+    <input id="schoolRoom" placeholder="Ví dụ: Phòng 10A1">
+  </div>
+  <div class="field">
+    <label for="phone">Số điện thoại *</label>
+    <input id="phone" type="tel" placeholder="Nhập số điện thoại của bạn">
+  </div>
+  <div class="field">
+    <label for="adminNote">Ghi chú gửi đến admin</label>
+    <input id="adminNote" maxlength="500" placeholder="Ghi chú nếu có">
+  </div>
+  <p class="muted">Số phòng học, số điện thoại và ghi chú sẽ được gửi cùng đơn hàng về cửa hàng.</p>
 </section>
 
+<!-- GIỎ HÀNG -->
 <section class="panel">
-<h2>🛒 Đơn hàng của bạn</h2>
-<div id="cart"><p class="muted">Chưa chọn món nào.</p></div>
-<div class="row">
-<span class="total">Tổng cộng</span>
-<span id="total" class="total">0đ</span>
-</div>
-<button class="primary" id="orderBtn" onclick="placeOrder()">ĐẶT HÀNG</button>
-<div id="notice" aria-live="polite"></div>
+  <h2>🛒 Đơn hàng của bạn</h2>
+  <div id="cart"><p class="muted">Chưa chọn món nào.</p></div>
+  <div class="row">
+    <span class="total">Tổng cộng</span>
+    <span id="total" class="total">0đ</span>
+  </div>
+  <p class="muted" id="roundingNote"></p>
+  <button class="primary" id="orderBtn" onclick="placeOrder()">ĐẶT HÀNG</button>
+  <div id="notice" aria-live="polite"></div>
 </section>
 
+<!-- THANH TOÁN -->
 <section class="panel">
-<h2>💳 Thông tin chuyển khoản</h2>
-<div class="pay">
-<strong>Ngân hàng:</strong> Vietcombank (VCB)<br>
-<strong>Số tài khoản:</strong> 1073157667<br>
-<strong>Chủ tài khoản:</strong> NGUYEN THANH DO<br>
-<strong>Nội dung:</strong> Thanh toán đơn Bánh Mì Dy
-</div>
-<p class="muted">Quý khách vui lòng chuyển đúng số tiền theo tổng đơn hàng.</p>
+  <h2>💳 Thông tin chuyển khoản</h2>
+  <div class="pay">
+    <strong>Ngân hàng:</strong> Vietcombank (VCB)<br>
+    <strong>Số tài khoản:</strong> 1073157667<br>
+    <strong>Chủ tài khoản:</strong> NGUYEN THANH DO<br>
+    <strong>Nội dung:</strong> Thanh toán đơn Bánh Mì Dy
+  </div>
+  <p class="muted">Quý khách vui lòng chuyển đúng số tiền theo tổng đơn hàng.</p>
 </section>
+
+<button class="back-btn" onclick="showHome()">Quay về trang đầu</button>
 </main>
 
 <script>
-const REGULAR=["Bánh mì thịt","Bánh mì trứng","Bánh mì chả","Bánh mì nem nướng"];
-const BREAKFAST=["Xôi ngọt","Xôi mặn","Bánh mì thịt (ăn sáng)","Bánh mì trứng (ăn sáng)","Bánh mì chả (ăn sáng)","Bánh mì xúc xích (ăn sáng)"];
+const REGULAR=[
+  "Bánh mì thịt",
+  "Bánh mì trứng",
+  "Bánh mì chả",
+  "Bánh mì nem nướng"
+];
+
+const BREAKFAST=[
+  "Xôi ngọt",
+  "Xôi mặn",
+  "Bánh mì thịt (ăn sáng)",
+  "Bánh mì trứng (ăn sáng)",
+  "Bánh mì chả (ăn sáng)",
+  "Bánh mì xúc xích (ăn sáng)"
+];
 
 const cart={};
 let pendingOrder=null;
@@ -230,392 +258,592 @@ let pollTimer=null;
 let affiliateToken=localStorage.getItem("bmdy_affiliate_token")||"";
 let referralCode=localStorage.getItem("bmdy_referral_code")||"";
 
-function login(){
- if(document.getElementById("username").value==="khachquenne05" &&
-    document.getElementById("password").value==="05052010") enterShop();
- else alert("Tên đăng nhập hoặc mật khẩu chưa đúng. Bạn có thể chọn Bỏ qua.");
+function showHome(){
+  document.getElementById("home").hidden=false;
+  document.getElementById("affiliateLogin").hidden=true;
+  document.getElementById("shop").hidden=true;
+}
+
+function showAffiliateLogin(){
+  document.getElementById("home").hidden=true;
+  document.getElementById("affiliateLogin").hidden=false;
+  document.getElementById("shop").hidden=true;
 }
 
 function enterShop(){
- document.getElementById("login").hidden=true;
- document.getElementById("shop").hidden=false;
- render();
- if(affiliateToken)loadAffiliate();
+  document.getElementById("home").hidden=true;
+  document.getElementById("affiliateLogin").hidden=true;
+  document.getElementById("shop").hidden=false;
+  render();
+  if(affiliateToken)loadAffiliate();
 }
 
 function money(n){
- return Number(n||0).toLocaleString("vi-VN")+"đ";
+  return Number(n||0).toLocaleString("vi-VN")+"đ";
 }
 
 function escapeHTML(s){
- return String(s).replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+  return String(s).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
 
 async function api(url,options={}){
- const headers={"content-type":"application/json",...(options.headers||{})};
- if(affiliateToken)headers.Authorization="Bearer "+affiliateToken;
+  const headers={
+    "content-type":"application/json",
+    ...(options.headers||{})
+  };
 
- const r=await fetch(url,{...options,headers});
- const data=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(data.error||"Có lỗi xảy ra.");
- return data;
-}
+  if(affiliateToken){
+    headers.Authorization="Bearer "+affiliateToken;
+  }
 
-async function requestOtp(){
- const email=document.getElementById("affiliateEmail").value.trim();
- const message=document.getElementById("affiliateMessage");
- message.textContent="Đang gửi mã xác nhận...";
+  const r=await fetch(url,{...options,headers});
+  const data=await r.json().catch(()=>({}));
 
- try{
-  const data=await api("/api/affiliate/request-otp",{
-   method:"POST",
-   body:JSON.stringify({email})
-  });
-  document.getElementById("otpArea").hidden=false;
-  message.textContent=data.message;
- }catch(e){
-  message.textContent=e.message;
- }
+  if(!r.ok)throw new Error(data.error||"Có lỗi xảy ra.");
+  return data;
 }
 
 async function affiliateRegister(){
- const email=document.getElementById("affiliateEmail").value.trim();
- const otp=document.getElementById("affiliateOtp").value.trim();
- const password=document.getElementById("affiliateNewPassword").value;
- const confirm=document.getElementById("affiliateConfirmPassword").value;
- const message=document.getElementById("affiliateMessage");
+  const username=document.getElementById("registerUsername").value.trim();
+  const password=document.getElementById("registerPassword").value;
+  const confirmPassword=document.getElementById("registerConfirmPassword").value;
+  const note=document.getElementById("registerNote").value.trim();
+  const message=document.getElementById("affiliateMessage");
 
- if(password!==confirm){
-  message.textContent="Hai mật khẩu không giống nhau.";
-  return;
- }
+  if(password!==confirmPassword){
+    message.textContent="Hai mật khẩu không giống nhau.";
+    return;
+  }
 
- message.textContent="Đang tạo tài khoản...";
+  message.textContent="Đang gửi yêu cầu đăng ký...";
 
- try{
-  const data=await api("/api/affiliate/register",{
-   method:"POST",
-   body:JSON.stringify({email,otp,password})
-  });
+  try{
+    const data=await api("/api/affiliate/register",{
+      method:"POST",
+      body:JSON.stringify({username,password,confirmPassword,note})
+    });
 
-  affiliateToken=data.token;
-  localStorage.setItem("bmdy_affiliate_token",affiliateToken);
-  message.textContent="Tạo tài khoản thành công!";
-  enterShop();
- }catch(e){
-  message.textContent=e.message;
- }
+    message.textContent=data.message;
+  }catch(e){
+    message.textContent=e.message;
+  }
 }
 
 async function affiliateLogin(){
- const email=document.getElementById("affiliateEmail").value.trim();
- const password=document.getElementById("affiliatePassword").value;
- const message=document.getElementById("affiliateMessage");
+  const username=document.getElementById("affiliateUsername").value.trim();
+  const password=document.getElementById("affiliatePassword").value;
+  const message=document.getElementById("affiliateMessage");
 
- message.textContent="Đang đăng nhập...";
+  message.textContent="Đang đăng nhập...";
 
- try{
-  const data=await api("/api/affiliate/login",{
-   method:"POST",
-   body:JSON.stringify({email,password})
-  });
+  try{
+    const data=await api("/api/affiliate/login",{
+      method:"POST",
+      body:JSON.stringify({username,password})
+    });
 
-  affiliateToken=data.token;
-  localStorage.setItem("bmdy_affiliate_token",affiliateToken);
-  enterShop();
- }catch(e){
-  message.textContent=e.message;
- }
+    affiliateToken=data.token;
+    localStorage.setItem("bmdy_affiliate_token",affiliateToken);
+    localStorage.setItem("bmdy_referral_code",data.account.referralCode);
+    referralCode=data.account.referralCode;
+    enterShop();
+  }catch(e){
+    message.textContent=e.message;
+  }
 }
 
 async function logoutAffiliate(){
- try{
-  await api("/api/affiliate/logout",{method:"POST",body:"{}"});
- }catch(e){}
+  try{
+    await api("/api/affiliate/logout",{method:"POST",body:"{}"});
+  }catch(e){}
 
- affiliateToken="";
- localStorage.removeItem("bmdy_affiliate_token");
- document.getElementById("affiliateDashboard").hidden=true;
- alert("Đã đăng xuất tài khoản hoa hồng.");
-}
-
-async function loadAffiliate(){
- try{
-  const data=await api("/api/affiliate/me");
-  const code=data.referral_code;
-  const link=location.origin+"/?ref="+encodeURIComponent(code);
-
-  document.getElementById("affiliateDashboard").hidden=false;
-  document.getElementById("affiliateInfo").textContent="Tài khoản: "+data.email;
-  document.getElementById("referralLink").textContent=link;
-  document.getElementById("statVisits").textContent=data.visits;
-  document.getElementById("statOrders").textContent=data.referred_orders;
-  document.getElementById("statConfirmed").textContent=data.confirmed_orders;
-  document.getElementById("statEarned").textContent=money(data.total_earned);
-  document.getElementById("statBalance").textContent=money(data.balance);
-
-  const history=document.getElementById("commissionHistory");
-  if(!data.history||!data.history.length){
-   history.textContent="Chưa có hoa hồng.";
-  }else{
-   history.innerHTML=data.history.map(x=>
-    `<div class="row">
-      <span>Đơn #${escapeHTML(x.order_code)}<br>
-      <small>${new Date(x.created_at).toLocaleString("vi-VN")}</small></span>
-      <b class="price">+${money(x.amount)}</b>
-    </div>`
-   ).join("");
-  }
- }catch(e){
   affiliateToken="";
   localStorage.removeItem("bmdy_affiliate_token");
   document.getElementById("affiliateDashboard").hidden=true;
- }
+  alert("Đã đăng xuất tài khoản hoa hồng.");
+}
+
+async function loadAffiliate(){
+  try{
+    const data=await api("/api/affiliate/me");
+    const code=data.referral_code;
+    const link=location.origin+"/?ref="+encodeURIComponent(code);
+
+    document.getElementById("affiliateDashboard").hidden=false;
+    document.getElementById("affiliateInfo").textContent="Tài khoản: "+data.username;
+    document.getElementById("referralLink").textContent=link;
+    document.getElementById("statVisits").textContent=data.visits;
+    document.getElementById("statOrders").textContent=data.referred_orders;
+    document.getElementById("statConfirmed").textContent=data.confirmed_orders;
+    document.getElementById("statEarned").textContent=money(data.total_earned);
+    document.getElementById("statBalance").textContent=money(data.balance);
+
+    const history=document.getElementById("commissionHistory");
+
+    if(!data.history||!data.history.length){
+      history.textContent="Chưa có hoa hồng.";
+    }else{
+      history.innerHTML=data.history.map(x=>
+        `<div class="row">
+          <span>Đơn #${escapeHTML(x.order_code)}<br>
+          <small>${new Date(x.created_at).toLocaleString("vi-VN")}</small></span>
+          <b class="price">+${money(x.amount)}</b>
+        </div>`
+      ).join("");
+    }
+  }catch(e){
+    affiliateToken="";
+    localStorage.removeItem("bmdy_affiliate_token");
+    document.getElementById("affiliateDashboard").hidden=true;
+  }
 }
 
 async function copyReferral(){
- const link=document.getElementById("referralLink").textContent;
- try{
-  await navigator.clipboard.writeText(link);
-  alert("Đã sao chép link giới thiệu!");
- }catch(e){
-  prompt("Sao chép link giới thiệu:",link);
- }
+  const link=document.getElementById("referralLink").textContent;
+
+  try{
+    await navigator.clipboard.writeText(link);
+    alert("Đã sao chép link giới thiệu!");
+  }catch(e){
+    prompt("Sao chép link giới thiệu:",link);
+  }
 }
 
 async function shareReferral(){
- const link=document.getElementById("referralLink").textContent;
- if(navigator.share){
-  try{
-   await navigator.share({
-    title:"Bánh Mì Dy",
-    text:"Đặt món tại Bánh Mì Dy qua link giới thiệu của mình nhé!",
-    url:link
-   });
-  }catch(e){}
- }else{
-  copyReferral();
- }
+  const link=document.getElementById("referralLink").textContent;
+
+  if(navigator.share){
+    try{
+      await navigator.share({
+        title:"Bánh Mì Dy",
+        text:"Đặt món tại Bánh Mì Dy qua link giới thiệu của mình nhé!",
+        url:link
+      });
+    }catch(e){}
+  }else{
+    copyReferral();
+  }
 }
 
 function trackReferral(){
- const params=new URLSearchParams(location.search);
- const code=params.get("ref");
+  const params=new URLSearchParams(location.search);
+  const code=params.get("ref");
 
- if(!code)return;
+  if(!code)return;
 
- referralCode=code.toUpperCase();
- localStorage.setItem("bmdy_referral_code",referralCode);
+  referralCode=code.toUpperCase();
+  localStorage.setItem("bmdy_referral_code",referralCode);
 
- let visitorId=localStorage.getItem("bmdy_visitor_id");
- if(!visitorId){
-  visitorId=Array.from(crypto.getRandomValues(new Uint8Array(16)))
-   .map(x=>x.toString(16).padStart(2,"0")).join("");
-  localStorage.setItem("bmdy_visitor_id",visitorId);
- }
+  let visitorId=localStorage.getItem("bmdy_visitor_id");
 
- fetch("/api/referral/visit",{
-  method:"POST",
-  headers:{"content-type":"application/json"},
-  body:JSON.stringify({referralCode,visitorId})
- }).catch(()=>{});
-}
+  if(!visitorId){
+    visitorId=Array.from(crypto.getRandomValues(new Uint8Array(16)))
+      .map(x=>x.toString(16).padStart(2,"0")).join("");
+    localStorage.setItem("bmdy_visitor_id",visitorId);
+  }
 
-function linePrice(x){
- if(x.kind==="regular")return 20000+Math.max(0,x.qty-1)*18500;
- return x.qty*x.price;
-}
-
-function add(name,price,kind){
- const item=cart[name]||{name,qty:0,kind,price};
- if(item.qty>=20)return alert("Mỗi món tối đa 20 phần nhé!");
- item.qty++;
- cart[name]=item;
- render();
-}
-
-function addCustom(type){
- const bread=type==="bread";
- const nameInput=document.getElementById(bread?"customBreadName":"customDrinkName");
- const qtyInput=document.getElementById(bread?"customBreadQty":"customDrinkQty");
- const name=nameInput.value.trim();
- const qty=Number(qtyInput.value);
-
- if(!name)return alert("Bạn chưa nhập tên món!");
- if(!Number.isInteger(qty)||qty<1||qty>20)return alert("Số lượng từ 1 đến 20 nhé!");
-
- const kind=bread?"custom_bread":"custom_drink";
- const price=bread?14500:13500;
- const key=kind+":"+name.toLowerCase();
- const existing=cart[key];
-
- if((existing?.qty||0)+qty>20)return alert("Mỗi món tối đa 20 phần nhé!");
-
- cart[key]={
-  name,
-  qty:(existing?.qty||0)+qty,
-  kind,
-  price
- };
-
- nameInput.value="";
- qtyInput.value=1;
- render();
-}
-
-function minus(key){
- if(!cart[key])return;
- cart[key].qty--;
- if(cart[key].qty<=0)delete cart[key];
- render();
-}
-
-function removeItem(key){
- delete cart[key];
- render();
+  fetch("/api/referral/visit",{
+    method:"POST",
+    headers:{"content-type":"application/json"},
+    body:JSON.stringify({referralCode,visitorId})
+  }).catch(()=>{});
+}function getArea(){
+  return document.getElementById("area").value;
 }
 
 function breakfastOpen(){
- const now=new Date();
- const vietnam=new Date(now.toLocaleString("en-US",{timeZone:"Asia/Ho_Chi_Minh"}));
- const minutes=vietnam.getHours()*60+vietnam.getMinutes();
- return minutes>=300&&minutes<=370;
+  const now=new Date();
+  const vietnam=new Date(now.toLocaleString("en-US",{
+    timeZone:"Asia/Ho_Chi_Minh"
+  }));
+  const minutes=vietnam.getHours()*60+vietnam.getMinutes();
+  return minutes>=300&&minutes<=370;
+}
+
+function customTotalQty(){
+  return Object.values(cart)
+    .filter(x=>x.kind==="custom_bread"||x.kind==="custom_drink")
+    .reduce((sum,x)=>sum+x.qty,0);
+}
+
+function totalBreadQty(){
+  return Object.values(cart)
+    .filter(x=>
+      x.kind==="regular"||
+      x.kind==="custom_bread"||
+      (x.kind==="breakfast"&&x.name.includes("Bánh mì"))
+    )
+    .reduce((sum,x)=>sum+x.qty,0);
+}
+
+function customUnitPrice(kind){
+  const area=getArea();
+  const count=customTotalQty();
+  const extra=count===1?1000:500;
+
+  if(kind==="custom_bread"){
+    if(area==="Khu A")return 12000+extra;
+    if(area==="Khu B")return 14000+extra;
+    return 14500;
+  }
+
+  if(area==="Khu A")return 15000+extra;
+  if(area==="Khu B")return 13000+extra;
+  return 13500;
+}
+
+function linePrice(x){
+  if(x.kind==="regular"){
+    if(getArea()==="Khu B")return x.qty*18000;
+    return 20000+Math.max(0,x.qty-1)*18500;
+  }
+
+  if(x.kind==="breakfast"){
+    return x.qty*16000;
+  }
+
+  return x.qty*customUnitPrice(x.kind);
+}
+
+function finalTotal(){
+  let total=Object.values(cart).reduce((sum,x)=>sum+linePrice(x),0);
+
+  if(total%1000===500){
+    total-=500;
+  }
+
+  return total;
+}
+
+function add(name,price,kind){
+  const item=cart[name]||{name,qty:0,kind,price};
+
+  if(item.qty>=20){
+    return alert("Mỗi món tối đa 20 phần nhé!");
+  }
+
+  if(
+    (kind==="regular"||kind==="custom_bread"||
+    (kind==="breakfast"&&name.includes("Bánh mì"))) &&
+    totalBreadQty()>=20
+  ){
+    return alert("Mỗi đơn chỉ được đặt tối đa 20 ổ bánh mì!");
+  }
+
+  item.qty++;
+  cart[name]=item;
+  render();
+}
+
+function addCustom(type){
+  const bread=type==="bread";
+  const nameInput=document.getElementById(
+    bread?"customBreadName":"customDrinkName"
+  );
+  const qtyInput=document.getElementById(
+    bread?"customBreadQty":"customDrinkQty"
+  );
+
+  const name=nameInput.value.trim();
+  const qty=Number(qtyInput.value);
+
+  if(!name)return alert("Bạn chưa nhập tên món!");
+
+  if(!Number.isInteger(qty)||qty<1||qty>20){
+    return alert("Số lượng từ 1 đến 20 nhé!");
+  }
+
+  const kind=bread?"custom_bread":"custom_drink";
+  const key=kind+":"+name.toLowerCase();
+  const existing=cart[key];
+
+  if((existing?.qty||0)+qty>20){
+    return alert("Mỗi món tối đa 20 phần nhé!");
+  }
+
+  if(bread&&totalBreadQty()+qty>20){
+    return alert("Mỗi đơn chỉ được đặt tối đa 20 ổ bánh mì!");
+  }
+
+  cart[key]={
+    name,
+    qty:(existing?.qty||0)+qty,
+    kind
+  };
+
+  nameInput.value="";
+  qtyInput.value=1;
+  render();
+}
+
+function minus(key){
+  if(!cart[key])return;
+
+  cart[key].qty--;
+
+  if(cart[key].qty<=0){
+    delete cart[key];
+  }
+
+  render();
+}
+
+function removeItem(key){
+  delete cart[key];
+  render();
 }
 
 function row(name,kind,price){
- const key=name;
- const q=cart[key]?.qty||0;
- return `<div class="row">
- <div><b>${escapeHTML(name)}</b><div class="muted">${money(price)} / món</div></div>
- <div class="controls">
- <button class="secondary" onclick="minus('${key}')" ${q===0?"disabled":""}>−</button>
- <span class="qty">${q}</span>
- <button onclick="add('${key}',${price},'${kind}')" ${q>=20?"disabled":""}>+</button>
- </div></div>`;
+  const key=name;
+  const q=cart[key]?.qty||0;
+
+  return `<div class="row">
+    <div>
+      <b>${escapeHTML(name)}</b>
+      <div class="muted">${money(price)} / món</div>
+    </div>
+    <div class="controls">
+      <button class="secondary"
+        onclick="minus('${key}')"
+        ${q===0?"disabled":""}>−</button>
+      <span class="qty">${q}</span>
+      <button onclick="add('${key}',${price},'${kind}')"
+        ${q>=20?"disabled":""}>+</button>
+    </div>
+  </div>`;
 }
 
 function render(){
- document.getElementById("regular").innerHTML=REGULAR.map(n=>row(n,"regular",20000)).join("");
+  const area=getArea();
 
- const open=breakfastOpen();
- document.getElementById("breakfastTime").textContent=open?"Đang mở menu ăn sáng":"Menu ăn sáng đang đóng";
- document.getElementById("breakfast").className=open?"":"closed";
-
- document.getElementById("breakfast").innerHTML=BREAKFAST.map(n=>{
-  const q=cart[n]?.qty||0;
-  return `<div class="row">
-  <div><b>${escapeHTML(n)}</b><div class="muted">16.000đ / món</div></div>
-  <div class="controls">
-  <button class="secondary" onclick="minus('${n}')" ${!open||q===0?"disabled":""}>−</button>
-  <span class="qty">${q}</span>
-  <button onclick="add('${n}',16000,'breakfast')" ${!open||q>=20?"disabled":""}>+</button>
-  </div></div>`;
- }).join("");
-
- const entries=Object.entries(cart);
- document.getElementById("cart").innerHTML=entries.length?entries.map(([key,x])=>
- `<div class="row">
- <div><b>${escapeHTML(x.name)}</b><div class="muted">${x.qty} món</div></div>
- <div class="controls"><b>${money(linePrice(x))}</b>
- <button class="remove" onclick="removeItem(decodeURIComponent('${encodeURIComponent(key)}'))">X</button></div>
- </div>`).join(""):'<p class="muted">Chưa chọn món nào.</p>';
-
- const total=Object.values(cart).reduce((s,x)=>s+linePrice(x),0);
- document.getElementById("total").textContent=money(total);
- document.getElementById("orderBtn").disabled=!entries.length||!!pendingOrder;
-}
-
-async function placeOrder(){
- const entries=Object.values(cart);
- if(!entries.length)return;
-
- const schoolRoom=document.getElementById("schoolRoom").value.trim();
- const phone=document.getElementById("phone").value.trim();
- const adminNote=document.getElementById("adminNote").value.trim();
-
- if(!schoolRoom){
-  alert("Bạn vui lòng nhập số phòng học!");
-  document.getElementById("schoolRoom").focus();
-  return;
- }
-
- if(!/^[0-9+(). -]{8,20}$/.test(phone)){
-  alert("Bạn vui lòng nhập số điện thoại hợp lệ!");
-  document.getElementById("phone").focus();
-  return;
- }
-
- const items=entries.map(x=>({
-  name:x.name,
-  qty:x.qty,
-  kind:x.kind
- }));
-
- const btn=document.getElementById("orderBtn");
- const notice=document.getElementById("notice");
- btn.disabled=true;
- notice.textContent="Đang gửi đơn...";
-
- try{
-  const headers={"content-type":"application/json"};
-  if(affiliateToken)headers.Authorization="Bearer "+affiliateToken;
-
-  const r=await fetch("/api/orders",{
-   method:"POST",
-   headers,
-   body:JSON.stringify({
-    items,
-    schoolRoom,
-    phone,
-    adminNote,
-    referralCode
-   })
-  });
-
-  const data=await r.json();
-  if(!r.ok)throw new Error(data.error||"Không gửi được đơn.");
-
-  pendingOrder=data.orderId;
-  notice.textContent=`Đã gửi đơn #${data.orderCode}. Đang chờ cửa hàng xác nhận...`;
-
-  Object.keys(cart).forEach(k=>delete cart[k]);
-  render();
-  btn.disabled=true;
-  pollTimer=setInterval(checkStatus,3000);
-  checkStatus();
- }catch(e){
-  notice.textContent=e.message;
-  btn.disabled=false;
- }
-}
-
-async function checkStatus(){
- if(!pendingOrder)return;
-
- try{
-  const r=await fetch(`/api/orders/${pendingOrder}/status`,{cache:"no-store"});
-  if(!r.ok)return;
-
-  const d=await r.json();
-  if(d.status==="confirmed"){
-   clearInterval(pollTimer);
-   pendingOrder=null;
-   document.getElementById("notice").textContent="cảm ơn quý khách nhìu❤️";
-   render();
+  // CẬP NHẬT GIÁ THEO KHU VỰC
+  if(area==="Khu A"){
+    document.getElementById("areaPriceNote").textContent=
+      "Khu A: Bánh giá gốc 12.000đ, chai nước giá gốc 15.000đ.";
+  }else if(area==="Khu B"){
+    document.getElementById("areaPriceNote").textContent=
+      "Khu B: Bánh giá gốc 14.000đ, chai nước giá gốc 13.000đ.";
+  }else{
+    document.getElementById("areaPriceNote").textContent=
+      "Khu C: Giữ giá cũ.";
   }
- }catch(e){}
+
+  document.getElementById("breadPriceLabel").textContent=
+    area==="Khu A"?"12.000đ/cái giá gốc":
+    area==="Khu B"?"14.000đ/cái giá gốc":
+    "14.500đ/cái giá cũ";
+
+  document.getElementById("drinkPriceLabel").textContent=
+    area==="Khu A"?"15.000đ/chai giá gốc":
+    area==="Khu B"?"13.000đ/chai giá gốc":
+    "13.500đ/chai giá cũ";
+
+  // MENU BÁNH MÌ THƯỜNG
+  document.getElementById("regular").innerHTML=
+    REGULAR.map(n=>row(
+      n,
+      "regular",
+      area==="Khu B"?18000:20000
+    )).join("");
+
+  // MENU ĂN SÁNG
+  const open=breakfastOpen();
+
+  document.getElementById("breakfastTime").textContent=
+    open?"Đang mở menu ăn sáng":"Menu ăn sáng đang đóng";
+
+  document.getElementById("breakfast").className=
+    open?"":"closed";
+
+  document.getElementById("breakfast").innerHTML=
+    BREAKFAST.map(n=>{
+      const q=cart[n]?.qty||0;
+
+      return `<div class="row">
+        <div>
+          <b>${escapeHTML(n)}</b>
+          <div class="muted">16.000đ / món</div>
+        </div>
+        <div class="controls">
+          <button class="secondary"
+            onclick="minus('${n}')"
+            ${!open||q===0?"disabled":""}>−</button>
+          <span class="qty">${q}</span>
+          <button onclick="add('${n}',16000,'breakfast')"
+            ${!open||q>=20?"disabled":""}>+</button>
+        </div>
+      </div>`;
+    }).join("");
+
+  // GIỎ HÀNG
+  const entries=Object.entries(cart);
+
+  document.getElementById("cart").innerHTML=
+    entries.length
+    ?entries.map(([key,x])=>
+      `<div class="row">
+        <div>
+          <b>${escapeHTML(x.name)}</b>
+          <div class="muted">${x.qty} món</div>
+        </div>
+        <div class="controls">
+          <b>${money(linePrice(x))}</b>
+          <button class="remove"
+            onclick="removeItem(decodeURIComponent('${encodeURIComponent(key)}'))">X</button>
+        </div>
+      </div>`
+    ).join("")
+    :'<p class="muted">Chưa chọn món nào.</p>';
+
+  const rawTotal=Object.values(cart)
+    .reduce((sum,x)=>sum+linePrice(x),0);
+
+  const total=finalTotal();
+
+  document.getElementById("total").textContent=money(total);
+
+  document.getElementById("roundingNote").textContent=
+    rawTotal%1000===500
+      ?"Đã bỏ 500đ theo quy tắc làm tròn."
+      :"";
+
+  document.getElementById("orderBtn").disabled=
+    !entries.length||!!pendingOrder;
 }
 
+// ĐẶT HÀNG
+async function placeOrder(){
+  const entries=Object.values(cart);
+
+  if(!entries.length)return;
+
+  const schoolRoom=
+    document.getElementById("schoolRoom").value.trim();
+
+  const phone=
+    document.getElementById("phone").value.trim();
+
+  const adminNote=
+    document.getElementById("adminNote").value.trim();
+
+  const area=getArea();
+
+  if(!schoolRoom){
+    alert("Bạn vui lòng nhập số phòng học!");
+    document.getElementById("schoolRoom").focus();
+    return;
+  }
+
+  if(!/^[0-9+(). -]{8,20}$/.test(phone)){
+    alert("Bạn vui lòng nhập số điện thoại hợp lệ!");
+    document.getElementById("phone").focus();
+    return;
+  }
+
+  if(totalBreadQty()>20){
+    alert("Mỗi đơn chỉ được đặt tối đa 20 ổ bánh mì!");
+    return;
+  }
+
+  const items=entries.map(x=>({
+    name:x.name,
+    qty:x.qty,
+    kind:x.kind
+  }));
+
+  const btn=document.getElementById("orderBtn");
+  const notice=document.getElementById("notice");
+
+  btn.disabled=true;
+  notice.textContent="Đang gửi đơn...";
+
+  try{
+    const headers={"content-type":"application/json"};
+
+    if(affiliateToken){
+      headers.Authorization="Bearer "+affiliateToken;
+    }
+
+    const r=await fetch("/api/orders",{
+      method:"POST",
+      headers,
+      body:JSON.stringify({
+        items,
+        area,
+        schoolRoom,
+        phone,
+        adminNote,
+        referralCode
+      })
+    });
+
+    const data=await r.json();
+
+    if(!r.ok){
+      throw new Error(data.error||"Không gửi được đơn.");
+    }
+
+    pendingOrder=data.orderId;
+
+    notice.textContent=
+      `Đã gửi đơn #${data.orderCode}. Đang chờ cửa hàng xác nhận...`;
+
+    Object.keys(cart).forEach(k=>delete cart[k]);
+
+    render();
+    btn.disabled=true;
+
+    if(pollTimer)clearInterval(pollTimer);
+
+    pollTimer=setInterval(checkStatus,3000);
+    checkStatus();
+
+  }catch(e){
+    notice.textContent=e.message;
+    btn.disabled=false;
+  }
+}
+
+// KIỂM TRA TRẠNG THÁI ĐƠN
+async function checkStatus(){
+  if(!pendingOrder)return;
+
+  try{
+    const r=await fetch(
+      `/api/orders/${pendingOrder}/status`,
+      {cache:"no-store"}
+    );
+
+    if(!r.ok)return;
+
+    const data=await r.json();
+
+    if(data.status==="confirmed"){
+      clearInterval(pollTimer);
+      pendingOrder=null;
+
+      document.getElementById("notice").textContent=
+        "cảm ơn quý khách nhìu❤️";
+
+      render();
+    }
+  }catch(e){}
+}
+
+// KHỞI ĐỘNG
 trackReferral();
 render();
 
 setInterval(()=>{
- if(!document.getElementById("shop").hidden){
-  render();
-  if(affiliateToken)loadAffiliate();
- }
+  if(!document.getElementById("shop").hidden){
+    render();
+
+    if(affiliateToken){
+      loadAffiliate();
+    }
+  }
 },30000);
 </script>
 </body>
