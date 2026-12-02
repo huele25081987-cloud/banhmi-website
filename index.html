@@ -135,13 +135,13 @@ footer { text-align: center; color: #9b8979; font-size: 12px; padding: 20px; }
       <option value="B">Khu B</option>
       <option value="C">Khu C</option>
     </select>
-    <div class="muted" id="area-hint">Chọn khu để xem giá món.</div>
+    <div class="muted" id="area-hint">Bánh mì thường đồng giá 19.000đ/ổ.</div>
   </div>
 
   <div class="card">
     <h3 class="section-title">🥖 Bánh mì thường</h3>
     <div id="regular-menu"></div>
-    <div class="muted">Khu A và C: ổ đầu 20.000đ, từ ổ thứ hai 18.500đ. Khu B: 18.000đ/ổ.</div>
+    <div class="muted">Tất cả bánh mì thường đồng giá 19.000đ/ổ ở mọi khu.</div>
   </div>
 
   <div class="card">
@@ -264,6 +264,7 @@ const regularItems = [
 const breakfastItems = [
   "Xôi ngọt",
   "Xôi mặn",
+  "Xôi thập cẩm",
   "Bánh mì thịt (ăn sáng)",
   "Bánh mì trứng (ăn sáng)",
   "Bánh mì chả (ăn sáng)",
@@ -347,19 +348,17 @@ function breakfastOpen() {
 }
 
 function renderMenus() {
-  const area = currentArea();
-
   $("area-hint").textContent =
-    area === "A" ? "Khu A: bánh thường 20.000đ ổ đầu, từ ổ thứ hai 18.500đ."
-    : area === "B" ? "Khu B: bánh thường 18.000đ/ổ."
-    : "Khu C: bánh thường 20.000đ ổ đầu, từ ổ thứ hai 18.500đ.";
+    "Tất cả bánh mì thường đồng giá 19.000đ/ổ.";
 
   $("regular-menu").innerHTML = regularItems.map(name => `
     <div class="item row">
       <div>
         <strong>${escapeHTML(name)}</strong>
+        <div class="price">19.000đ</div>
       </div>
-      <button class="small-btn" data-action="add-regular" data-name="${escapeHTML(name)}">Thêm</button>
+      <button class="small-btn" data-action="add-regular"
+        data-name="${escapeHTML(name)}">Thêm</button>
     </div>
   `).join("");
 
@@ -387,7 +386,10 @@ function cartQuantity() {
 
 function customQuantity() {
   return Object.values(cart)
-    .filter(item => item.kind === "customBread" || item.kind === "customDrink")
+    .filter(item =>
+      item.kind === "customBread" ||
+      item.kind === "customDrink"
+    )
     .reduce((sum, item) => sum + item.qty, 0);
 }
 
@@ -415,18 +417,12 @@ function customUnitPrice(kind, qty) {
 function itemUnitPrice(item) {
   if (item.kind === "breakfast") return 16000;
 
-  if (item.kind === "regular") {
-    if (currentArea() === "B") return 18000;
+  if (item.kind === "regular") return 19000;
 
-    const otherRegular = Object.values(cart)
-      .filter(x => x.kind === "regular" && x.key !== item.key)
-      .reduce((sum, x) => sum + x.qty, 0);
-
-    const firstRollAlready = otherRegular > 0;
-    return firstRollAlready ? 18500 : 20000;
-  }
-
-  if (item.kind === "customBread" || item.kind === "customDrink") {
+  if (
+    item.kind === "customBread" ||
+    item.kind === "customDrink"
+  ) {
     return customUnitPrice(item.kind, customQuantity());
   }
 
@@ -434,20 +430,18 @@ function itemUnitPrice(item) {
 }
 
 function getTotal() {
-  let regularCount = 0;
-  let customCount = customQuantity();
+  const customCount = customQuantity();
   let total = 0;
 
   for (const item of Object.values(cart)) {
     if (item.kind === "regular") {
-      for (let i = 0; i < item.qty; i++) {
-        regularCount++;
-        if (currentArea() === "B") total += 18000;
-        else total += regularCount === 1 ? 20000 : 18500;
-      }
+      total += item.qty * 19000;
     } else if (item.kind === "breakfast") {
       total += item.qty * 16000;
-    } else if (item.kind === "customBread" || item.kind === "customDrink") {
+    } else if (
+      item.kind === "customBread" ||
+      item.kind === "customDrink"
+    ) {
       total += item.qty * customBasePrice(item.kind);
     }
   }
@@ -495,7 +489,7 @@ function addItem(name, kind, qty = 1) {
   }
 
   if (cartQuantity() + qty > 20) {
-    alert("Mỗi đơn chỉ được đặt tối đa 20 món bánh.");
+    alert("Mỗi đơn chỉ được đặt tối đa 20 món.");
     return;
   }
 
@@ -527,8 +521,13 @@ function changeQty(key, amount) {
 
 function addCustom(kind) {
   const isBread = kind === "customBread";
-  const name = $(isBread ? "custom-bread-name" : "custom-drink-name").value.trim();
-  const qty = Number($(isBread ? "custom-bread-qty" : "custom-drink-qty").value);
+  const name = $(
+    isBread ? "custom-bread-name" : "custom-drink-name"
+  ).value.trim();
+
+  const qty = Number(
+    $(isBread ? "custom-bread-qty" : "custom-drink-qty").value
+  );
 
   if (!name) {
     alert("Vui lòng nhập tên món.");
@@ -583,10 +582,12 @@ async function placeOrder() {
   }));
 
   $("order-button").disabled = true;
-  $("order-message").innerHTML = '<div class="notice">Đang gửi đơn hàng...</div>';
+  $("order-message").innerHTML =
+    '<div class="notice">Đang gửi đơn hàng...</div>';
 
   try {
-    const referralCode = localStorage.getItem("bmdy_referral") || "";
+    const referralCode =
+      localStorage.getItem("bmdy_referral") || "";
 
     const data = await api("/api/orders", {
       method: "POST",
@@ -617,7 +618,8 @@ async function placeOrder() {
 
     $("order-message").innerHTML = `
       <div class="notice success">
-        Đặt hàng thành công! Mã đơn: <strong>${escapeHTML(data.orderCode || "")}</strong><br>
+        Đặt hàng thành công! Mã đơn:
+        <strong>${escapeHTML(data.orderCode || "")}</strong><br>
         Đang chờ cửa hàng xác nhận...
       </div>`;
 
@@ -634,11 +636,14 @@ async function checkOrderStatus() {
   if (!pendingOrder || !pendingOrderToken) return;
 
   try {
-    const data = await api(`/api/orders/${encodeURIComponent(pendingOrder)}/status`, {
-      headers: {
-        "X-Order-Token": pendingOrderToken
+    const data = await api(
+      `/api/orders/${encodeURIComponent(pendingOrder)}/status`,
+      {
+        headers: {
+          "X-Order-Token": pendingOrderToken
+        }
       }
-    });
+    );
 
     if (data.status === "confirmed") {
       clearInterval(statusTimer);
@@ -747,6 +752,7 @@ async function loadAffiliate() {
     `;
 
     const code = data.referral_code || data.referralCode || "";
+
     $("referral-link").value =
       location.origin + "/?ref=" + encodeURIComponent(code);
 
@@ -808,7 +814,9 @@ function copyReferral() {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(value)
       .then(() => alert("Đã sao chép link giới thiệu."))
-      .catch(() => alert("Không sao chép được. Hãy sao chép link thủ công."));
+      .catch(() =>
+        alert("Không sao chép được. Hãy sao chép link thủ công.")
+      );
   } else {
     $("referral-link").select();
     document.execCommand("copy");
@@ -825,13 +833,22 @@ document.addEventListener("click", (event) => {
   if (action === "enter-shop") enterShop();
   else if (action === "show-affiliate") showAffiliate();
   else if (action === "home") home();
-  else if (action === "add-regular") addItem(button.dataset.name, "regular");
-  else if (action === "add-breakfast") {
-    if (breakfastOpen()) addItem(button.dataset.name, "breakfast");
-    else alert("Đã hết giờ đặt món ăn sáng.");
+  else if (action === "add-regular") {
+    addItem(button.dataset.name, "regular");
   }
-  else if (action === "add-custom-bread") addCustom("customBread");
-  else if (action === "add-custom-drink") addCustom("customDrink");
+  else if (action === "add-breakfast") {
+    if (breakfastOpen()) {
+      addItem(button.dataset.name, "breakfast");
+    } else {
+      alert("Đã hết giờ đặt món ăn sáng.");
+    }
+  }
+  else if (action === "add-custom-bread") {
+    addCustom("customBread");
+  }
+  else if (action === "add-custom-drink") {
+    addCustom("customDrink");
+  }
   else if (action === "minus" || action === "plus") {
     try {
       const key = decodeURIComponent(button.dataset.key);
@@ -840,15 +857,25 @@ document.addEventListener("click", (event) => {
       console.error(error);
     }
   }
-  else if (action === "place-order") placeOrder();
-  else if (action === "affiliate-login") affiliateLogin();
-  else if (action === "affiliate-register") affiliateRegister();
-  else if (action === "affiliate-logout") affiliateLogout();
+  else if (action === "place-order") {
+    placeOrder();
+  }
+  else if (action === "affiliate-login") {
+    affiliateLogin();
+  }
+  else if (action === "affiliate-register") {
+    affiliateRegister();
+  }
+  else if (action === "affiliate-logout") {
+    affiliateLogout();
+  }
   else if (action === "affiliate-dashboard") {
     showAffiliate();
     loadAffiliate();
   }
-  else if (action === "copy-referral") copyReferral();
+  else if (action === "copy-referral") {
+    copyReferral();
+  }
 });
 
 $("area").addEventListener("change", () => {
