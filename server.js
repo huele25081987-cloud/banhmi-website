@@ -34,9 +34,7 @@ if (
   !WEBHOOK_SECRET ||
   !/^[A-Za-z0-9_-]{16,128}$/.test(WEBHOOK_SECRET)
 ) {
-  throw new Error(
-    "WEBHOOK_SECRET phải dài 16-128 ký tự"
-  );
+  throw new Error("WEBHOOK_SECRET phải dài 16-128 ký tự");
 }
 
 const pool = new Pool({
@@ -483,30 +481,30 @@ function vietnamTimeParts() {
   };
 }
 
-function breakfastOpen() {
-  const { hour, minute } = vietnamTimeParts();
-  const time = hour * 60 + minute;
-
-  return time >= 300 && time <= 370;
-}
-
-// Nhận đơn trước 06:10 hoặc từ 16:30 trở đi.
-function orderingAllowed() {
+// Đồ ăn sáng chỉ bị khóa từ 06:10 đến trước 16:30.
+// Ngoài khung giờ này, đồ ăn sáng được đặt bình thường.
+function breakfastOrderingAllowed() {
   const { hour, minute } = vietnamTimeParts();
   const time = hour * 60 + minute;
 
   return time < 370 || time >= 990;
 }
 
-// Trả giờ từ máy chủ để giao diện hiển thị đồng bộ.
+// Bánh mì luôn được đặt 24/7.
+function breadOrderingAllowed() {
+  return true;
+}
+
+// Trả trạng thái giờ từ máy chủ để giao diện đồng bộ.
 app.get("/api/ordering-status", (req, res) => {
   const { hour, minute, second } = vietnamTimeParts();
 
   res.setHeader("Cache-Control", "no-store");
 
   res.json({
-    allowed: orderingAllowed(),
-    breakfastAllowed: breakfastOpen(),
+    allowed: true,
+    breadAllowed: breadOrderingAllowed(),
+    breakfastAllowed: breakfastOrderingAllowed(),
     hour,
     minute,
     second,
@@ -528,7 +526,9 @@ function requireAffiliate(req, res, next) {
 
   req.affiliateUserId = session.userId;
   next();
-}app.post("/api/affiliate/register", async (req, res) => {
+}
+
+app.post("/api/affiliate/register", async (req, res) => {
   try {
     if (!rateLimit(`register:${clientIp(req)}`, 5, 10 * 60 * 1000)) {
       return res.status(429).json({
@@ -802,16 +802,10 @@ app.post("/api/referral/visit", async (req, res) => {
       error: "Không ghi nhận được lượt truy cập."
     });
   }
-});
-
-app.post("/api/orders", async (req, res) => {
+});app.post("/api/orders", async (req, res) => {
   try {
-    // Máy chủ tự kiểm tra giờ, không phụ thuộc điện thoại khách.
-    if (!orderingAllowed()) {
-      return res.status(403).json({
-        error: "Cửa hàng tạm ngưng nhận đơn từ 06:10 đến 16:30. Vui lòng quay lại sau."
-      });
-    }
+    // Bánh mì không bị giới hạn thời gian.
+    // Chỉ kiểm tra giờ nếu đơn có món ăn sáng.
 
     if (!rateLimit(`order:${clientIp(req)}`, 10, 5 * 60 * 1000)) {
       return res.status(429).json({
@@ -872,12 +866,14 @@ app.post("/api/orders", async (req, res) => {
       });
     }
 
+    // Chỉ khóa đơn có đồ ăn sáng.
+    // Bánh mì vẫn nhận đơn 24/7.
     if (
       items.some(item => item.kind === "breakfast") &&
-      !breakfastOpen()
+      !breakfastOrderingAllowed()
     ) {
-      return res.status(400).json({
-        error: "Đã hết giờ đặt món ăn sáng."
+      return res.status(403).json({
+        error: "Đồ ăn sáng chỉ nhận đặt ngoài khung giờ 06:10 đến 16:30."
       });
     }
 
