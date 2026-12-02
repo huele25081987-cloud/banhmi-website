@@ -162,7 +162,7 @@ app.get("/api/orders/:id/status", async (req, res) => {
 app.get("/setup-webhook", async (req, res) => {
   if (!req.query.key || req.query.key !== WEBHOOK_SETUP_KEY) return res.status(403).send("Forbidden");
   try {
-    const base = `${req.protocol}://${req.get("host")}`;
+    const base = `https://${req.get("host")}`;
     const result = await telegram("setWebhook", {
       url: `${base}/telegram/webhook/${WEBHOOK_SECRET}`,
       secret_token: WEBHOOK_SECRET,
